@@ -21,6 +21,7 @@
 /* End PBXAggregateTarget section */
 
 /* Begin PBXBuildFile section */
+		00626AE8956E9C27852A53A2 /* RunnerTrackerLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17C40BF34366CF16D707DF41 /* RunnerTrackerLayoutTests.swift */; };
 		009831BADDC027659B3D29C1 /* LiveTimeSubmitterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F1D7FC4F826A30098C0F452 /* LiveTimeSubmitterTests.swift */; };
 		06C3EEE68745FC569DF0C048 /* OSTRunnerBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF18AB4DCBF8B7CB716815A2 /* OSTRunnerBadge.swift */; };
 		08E4F3B8EF128D14B019FA22 /* NumberPadViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD2AE8C5A28F8375CB2CB7CB /* NumberPadViewTests.swift */; };
@@ -294,6 +295,7 @@
 		14C24566B72849E7915F9603 /* APIModels.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = APIModels.swift; path = "OST Tracker/Swift/APIModels.swift"; sourceTree = "<group>"; };
 		16BAED92F7B8A3B859B03965 /* LoginViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LoginViewController.swift; path = "OST Tracker/Swift/LoginViewController.swift"; sourceTree = "<group>"; };
 		177BC33990DA88662548DD92 /* OST Tracker-Bridging-Header.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; name = "OST Tracker-Bridging-Header.h"; path = "OST Tracker/OST Tracker-Bridging-Header.h"; sourceTree = "<group>"; };
+		17C40BF34366CF16D707DF41 /* RunnerTrackerLayoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RunnerTrackerLayoutTests.swift; path = "OST TrackerTests/Swift/RunnerTrackerLayoutTests.swift"; sourceTree = "<group>"; };
 		187E0938A6604A768E54C2D5 /* ReviewEntryCellTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReviewEntryCellTests.swift; path = "OST TrackerTests/Swift/ReviewEntryCellTests.swift"; sourceTree = "<group>"; };
 		18D3135AE2A24296882ABE9B /* ReviewListViews.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReviewListViews.swift; path = "OST Tracker/Swift/Review/ReviewListViews.swift"; sourceTree = "<group>"; };
 		18F89DA34A42453D8A4D780A /* CrossCheckPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CrossCheckPresentation.swift; path = "OST Tracker/Swift/CrossCheck/CrossCheckPresentation.swift"; sourceTree = "<group>"; };
@@ -714,6 +716,7 @@
 				4F0B53B26BB250C6E80D5E72 /* RosterRefresher.swift */,
 				711A664502DCDC941FEB9D97 /* RosterRefresherTests.swift */,
 				9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */,
+				17C40BF34366CF16D707DF41 /* RunnerTrackerLayoutTests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1290,6 +1293,7 @@
 				D6A5F0D9D71C2BD53DB9DCC1 /* EventDetailsTests.swift in Sources */,
 				0A375EDD481A47E4BCD6A664 /* RosterRefresherTests.swift in Sources */,
 				B8468836FACE465F5C377429 /* BibNotFoundHintTests.swift in Sources */,
+				00626AE8956E9C27852A53A2 /* RunnerTrackerLayoutTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

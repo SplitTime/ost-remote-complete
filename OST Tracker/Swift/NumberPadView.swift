@@ -19,6 +19,10 @@ final class NumberPadView: UIView {
 
     private let backspaceGlyph = "\u{232B}" // ⌫
 
+    /// The 11 key buttons (digits + backspace), in grid order. Exposed so layout
+    /// tests can check every key keeps a usable height.
+    private(set) var keyButtons: [UIButton] = []
+
     /// Default size used when created without a frame, so the pad still has
     /// height when assigned as a text field `inputView` (a zero-height input
     /// view renders nothing). Embedded hosts override the frame.
@@ -110,6 +114,7 @@ final class NumberPadView: UIView {
         button.layer.shadowOffset = CGSize(width: 0, height: 1)
         button.setBackgroundImage(solidImage(Theme.separator), for: .highlighted)
         button.addTarget(self, action: #selector(keyTapped(_:)), for: .touchUpInside)
+        keyButtons.append(button)
         return button
     }
 

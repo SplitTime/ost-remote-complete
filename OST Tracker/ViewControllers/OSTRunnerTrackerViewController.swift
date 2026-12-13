@@ -73,7 +73,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     // MARK: - Programmatic views (formerly XIB outlets)
 
     @objc let txtBibNumber = UITextField()
-    private let numberPad = NumberPadView()
+    let numberPad = NumberPadView()
 
     private let lblTitle = UILabel()
     private let lblTime = UILabel()
@@ -89,12 +89,12 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     private let btnStopped = UIButton(type: .custom)
     private let btnPacer = UIButton(type: .custom)
 
-    private let lblPersonAdded = UILabel()
+    let lblPersonAdded = UILabel()
     private let lblRunnerInfo = UILabel()
     private let lblSecondaryInfo = UILabel()
     private let lblAdded = UILabel()
-    private let btnRefreshRoster = UIButton(type: .system)
-    private let runnerBadge = OSTRunnerBadge(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
+    let btnRefreshRoster = UIButton(type: .system)
+    let runnerBadge = OSTRunnerBadge(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
 
     // Toggle row: a horizontal stack so the pacer toggle can be hidden cleanly.
     private let toggleRow = UIStackView()
@@ -105,6 +105,25 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     private let bodyStack = UIStackView()
 
     private var entryButtonHeight: NSLayoutConstraint?
+    // Rows the compact-height (phone) variant shrinks; see applyAdaptiveSizing.
+    private let displayStack = UIStackView()
+    private var resultSlotHeight: NSLayoutConstraint?
+    private var toggleHeights: [NSLayoutConstraint] = []
+
+    /// Live Entry heights. The regular values fit an iPad; a phone body (header +
+    /// Auto Sync strip leave ~560–700pt) can't hold the regular display zone
+    /// (~467pt) plus the number pad, so phones use the compact set.
+    private enum Layout {
+        static let resultSlotRegular: CGFloat = 120
+        static let resultSlotCompact: CGFloat = 104
+        static let toggleRegular: CGFloat = 46
+        static let toggleCompact: CGFloat = 40
+        static let bibSpacingRegular: CGFloat = 14
+        static let toggleSpacingRegular: CGFloat = 16
+        static let spacingCompact: CGFloat = 8
+        static let bibFontCompact: CGFloat = 52
+        static let compactMaxHeight: CGFloat = 900
+    }
 
     // MARK: - State
 
@@ -150,7 +169,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         }
     }
 
-    private func renderStatus(_ status: AutoSyncStatus) {
+    func renderStatus(_ status: AutoSyncStatus) {
         installStatusStripIfNeeded()
         let visible = status.state != .disabled
         statusStrip.isHidden = !visible
@@ -380,6 +399,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lblPersonAdded.adjustsFontSizeToFitWidth = true
         lblPersonAdded.minimumScaleFactor = 0.6
         lblPersonAdded.text = "Enter Bib Number"
+        // The runner name must never be the row the layout engine crushes (#15).
+        lblPersonAdded.setContentCompressionResistancePriority(.required, for: .vertical)
 
         lblRunnerInfo.font = Theme.Font.button
         lblRunnerInfo.textColor = Theme.secondaryLabel
@@ -414,18 +435,22 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         // badge WITHOUT changing height: the toggle/entry buttons below never shift.
         let resultSlot = makeResultSlot()
 
-        let displayStack = UIStackView(arrangedSubviews: [
-            lblTime, lblTimeOfTheDay, txtBibNumber,
-            lblPersonAdded, resultSlot,
-            makeToggleRow(), makeEntryRow(),
-        ])
+        for row in [lblTime, lblTimeOfTheDay, txtBibNumber, lblPersonAdded, resultSlot,
+                    makeToggleRow(), makeEntryRow()] {
+            displayStack.addArrangedSubview(row)
+        }
+        // Just above the number-pad keys' default 750, so on a short phone the pad
+        // keys give up height before the clock or bib field do.
+        for row in [lblTime, lblTimeOfTheDay, txtBibNumber] as [UIView] {
+            row.setContentCompressionResistancePriority(UILayoutPriority(751), for: .vertical)
+        }
         displayStack.axis = .vertical
         displayStack.alignment = .fill
         displayStack.spacing = 8
         displayStack.translatesAutoresizingMaskIntoConstraints = false
         displayStack.setCustomSpacing(2, after: lblTime)
-        displayStack.setCustomSpacing(14, after: txtBibNumber)
-        displayStack.setCustomSpacing(16, after: toggleRow) // separate flags from the In/Out actions
+        displayStack.setCustomSpacing(Layout.bibSpacingRegular, after: txtBibNumber)
+        displayStack.setCustomSpacing(Layout.toggleSpacingRegular, after: toggleRow) // separate flags from the In/Out actions
         zone.addSubview(displayStack)
 
         NSLayoutConstraint.activate([
@@ -459,8 +484,10 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         runnerBadge.confirmButton.addTarget(self, action: #selector(onConfirmEntry(_:)), for: .touchUpInside)
         slot.addSubview(runnerBadge)
 
+        let slotHeight = slot.heightAnchor.constraint(equalToConstant: Layout.resultSlotRegular)
+        resultSlotHeight = slotHeight
         NSLayoutConstraint.activate([
-            slot.heightAnchor.constraint(equalToConstant: 120),
+            slotHeight,
 
             secondaryStack.leadingAnchor.constraint(equalTo: slot.leadingAnchor),
             secondaryStack.trailingAnchor.constraint(equalTo: slot.trailingAnchor),
@@ -505,7 +532,9 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 18)
         button.titleEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: -8)
         refreshToggleStyle(button)
-        button.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        let h = button.heightAnchor.constraint(equalToConstant: Layout.toggleRegular)
+        h.isActive = true
+        toggleHeights.append(h)
     }
 
     /// Neutral pill when off; a subtle tint wash when on — never the solid fill of
@@ -623,15 +652,27 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     // MARK: - Adaptivity
 
     /// Scale clock/bib/runner-name fonts and the entry-button height up on iPad, and
-    /// flip the display-zone↔number-pad arrangement side-by-side in landscape. No
-    /// frame-math — only font sizes and the body stack axis change.
+    /// flip the display-zone↔number-pad arrangement side-by-side in landscape. On a
+    /// phone (height < 900) the display zone uses compact heights so it fits above
+    /// the number pad with the Auto Sync strip showing (#15). No frame-math — only
+    /// fonts, constraint constants, spacings and the body stack axis change.
     private func applyAdaptiveSizing() {
         let isPad = traitCollection.userInterfaceIdiom == .pad
+        let compact = !isPad && view.bounds.height < Layout.compactMaxHeight
 
         lblTime.font = isPad ? Theme.Font.resized(Theme.Font.clock, to: 52) : Theme.Font.clock
-        txtBibNumber.font = isPad ? Theme.Font.resized(Theme.Font.bib, to: 96) : Theme.Font.bib
+        txtBibNumber.font = isPad ? Theme.Font.resized(Theme.Font.bib, to: 96)
+            : compact ? Theme.Font.resized(Theme.Font.bib, to: Layout.bibFontCompact) : Theme.Font.bib
         lblPersonAdded.font = isPad ? Theme.Font.resized(Theme.Font.runnerName, to: 34) : Theme.Font.runnerName
-        entryButtonHeight?.constant = isPad ? 110 : Theme.Metric.buttonHeight + 16
+        entryButtonHeight?.constant = isPad ? 110
+            : compact ? Theme.Metric.buttonHeight : Theme.Metric.buttonHeight + 16
+        resultSlotHeight?.constant = compact ? Layout.resultSlotCompact : Layout.resultSlotRegular
+        toggleHeights.forEach { $0.constant = compact ? Layout.toggleCompact : Layout.toggleRegular }
+        lblTimeOfTheDay.isHidden = compact
+        displayStack.setCustomSpacing(compact ? Layout.spacingCompact : Layout.bibSpacingRegular,
+                                      after: txtBibNumber)
+        displayStack.setCustomSpacing(compact ? Layout.spacingCompact : Layout.toggleSpacingRegular,
+                                      after: toggleRow)
 
         let landscape = view.bounds.width > view.bounds.height
         let desiredAxis: NSLayoutConstraint.Axis = landscape ? .horizontal : .vertical
