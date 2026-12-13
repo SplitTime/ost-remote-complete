@@ -169,7 +169,11 @@ final class OSTRunnerBadge: UIView {
 
     /// `layer.borderColor` is a CGColor and doesn't follow light/dark by itself.
     private func refreshBorder() {
-        editButton.layer.borderColor = Theme.separator.resolvedColor(with: traitCollection).cgColor
+        if #available(iOS 13.0, *) {
+            editButton.layer.borderColor = Theme.separator.resolvedColor(with: traitCollection).cgColor
+        } else {
+            editButton.layer.borderColor = Theme.separator.cgColor
+        }
     }
 
     /// A small rounded flag chip (e.g. "DROPPING", "PACER").

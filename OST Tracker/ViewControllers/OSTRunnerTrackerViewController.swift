@@ -478,8 +478,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         slot.addSubview(secondaryStack)
 
         runnerBadge.translatesAutoresizingMaskIntoConstraints = false
-        // The Confirm button lives inside the badge (center-bottom of its detail
-        // column); the host just wires the action and toggles its visibility.
+        // Confirm and Edit live in the badge's bottom button row; the host just
+        // wires the actions and toggles their visibility.
         runnerBadge.confirmButton.addTarget(self, action: #selector(onConfirmEntry(_:)), for: .touchUpInside)
         runnerBadge.editButton.addTarget(self, action: #selector(onRunnerInfo(_:)), for: .touchUpInside)
         slot.addSubview(runnerBadge)

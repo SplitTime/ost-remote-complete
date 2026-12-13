@@ -20,7 +20,7 @@ final class RunnerBadgeTests: XCTestCase {
     func test_buttonsAtLeast44Tall() {
         for h: CGFloat in [104, 120] {
             let badge = makeBadge(height: h)
-            XCTAssertGreaterThanOrEqual(badge.confirmButton.frame.height, 44, "confirm @\(h)")
+            XCTAssertEqual(badge.confirmButton.frame.height, 44, "confirm @\(h)")
             XCTAssertGreaterThanOrEqual(badge.editButton.frame.height, 44, "edit @\(h)")
         }
     }
