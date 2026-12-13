@@ -21,6 +21,12 @@
 import UIKit
 import CoreData
 
+/// Copy for the hint shown when a typed bib is not on the roster.
+enum BibNotFoundHint {
+    static let message = "Not on this roster. Try Refresh Roster."
+    static let actionTitle = "Refresh Roster"
+}
+
 /// The two record buttons derived from a split's data-entry sub-entries. Pure so
 /// the permutation logic (1-in / 1-out / 1-in+1-out / 2-in / 2-out) is unit-tested
 /// without the view controller.
@@ -87,6 +93,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     private let lblRunnerInfo = UILabel()
     private let lblSecondaryInfo = UILabel()
     private let lblAdded = UILabel()
+    private let btnRefreshRoster = UIButton(type: .system)
     private let runnerBadge = OSTRunnerBadge(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
 
     // Toggle row: a horizontal stack so the pacer toggle can be hidden cleanly.
@@ -388,6 +395,17 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lblAdded.textAlignment = .center
         lblAdded.isHidden = true
 
+        btnRefreshRoster.setTitle(BibNotFoundHint.actionTitle, for: .normal)
+        btnRefreshRoster.setTitleColor(Theme.tint, for: .normal)
+        btnRefreshRoster.titleLabel?.font = Theme.Font.field
+        btnRefreshRoster.backgroundColor = .clear
+        btnRefreshRoster.layer.borderWidth = 1
+        btnRefreshRoster.layer.borderColor = Theme.separator.cgColor
+        btnRefreshRoster.layer.cornerRadius = Theme.Metric.cornerRadius
+        btnRefreshRoster.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        btnRefreshRoster.isHidden = true
+        btnRefreshRoster.addTarget(self, action: #selector(onRefreshRoster(_:)), for: .touchUpInside)
+
         runnerBadge.isHidden = true
         runnerBadge.isUserInteractionEnabled = true
         runnerBadge.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(onRunnerInfo(_:))))
@@ -428,7 +446,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         let slot = UIView()
         slot.translatesAutoresizingMaskIntoConstraints = false
 
-        let secondaryStack = UIStackView(arrangedSubviews: [lblRunnerInfo, lblSecondaryInfo, lblAdded])
+        let secondaryStack = UIStackView(arrangedSubviews: [lblRunnerInfo, lblSecondaryInfo, lblAdded, btnRefreshRoster])
         secondaryStack.axis = .vertical
         secondaryStack.alignment = .fill
         secondaryStack.spacing = 2
@@ -651,6 +669,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         runnerBadge.confirmButton.isHidden = true
         lblAdded.isHidden = true
         lblRunnerInfo.isHidden = true
+        btnRefreshRoster.isHidden = true
         resetFlagToggles()
         txtBibNumber.text = nil
         lblInTimeBadge.isHidden = true
@@ -869,6 +888,20 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
                                                       withPacer: entry.withPacer == "true"))
     }
 
+    @objc private func onRefreshRoster(_ sender: UIButton) {
+        let bib = txtBibNumber.text
+        btnRefreshRoster.isEnabled = false
+        RosterRefresher.shared.refresh { [weak self] error in
+            guard let self = self else { return }
+            self.btnRefreshRoster.isEnabled = true
+            if let error = error {
+                OSTToast.show(message: error.localizedDescription, success: false)
+            } else if self.txtBibNumber.text == bib {
+                self.updateBibInfo()
+            }
+        }
+    }
+
     private func updateBibInfo() {
         lblRunnerInfo.isHidden = false
         // Typing a new bib means the user has moved past the recorded entry: release
@@ -881,6 +914,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         runnerBadge.isHidden = true
         runnerBadge.confirmButton.isHidden = true
         lblAdded.isHidden = true
+        btnRefreshRoster.isHidden = true
         lblOutTimeBadge.isHidden = true
         lblInTimeBadge.isHidden = true
         racer = nil
@@ -903,7 +937,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
             lblRunnerInfo.textColor = Theme.destructive
             txtBibNumber.textColor = Theme.destructive
             lblPersonAdded.text = ""
-            lblSecondaryInfo.text = ""
+            lblSecondaryInfo.text = BibNotFoundHint.message
+            btnRefreshRoster.isHidden = false
             return
         }
 

@@ -186,6 +186,7 @@
 		AAEE110000000000000000B1 /* AutoSyncEligibilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAEE110000000000000000F1 /* AutoSyncEligibilityTests.swift */; };
 		B1C144EB0CEE814903F1DFCD /* OSTDropDownField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98A7909F2F37F42E9721DE8F /* OSTDropDownField.swift */; };
 		B2BCF9F056A54B98A8E6E2D1 /* CrossCheckPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18F89DA34A42453D8A4D780A /* CrossCheckPresentation.swift */; };
+		B8468836FACE465F5C377429 /* BibNotFoundHintTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */; };
 		B8E3F8114ACBCAE49A256BA9 /* StyledTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B26FBEB7B5603BC7BB43DD /* StyledTextField.swift */; };
 		BD0F5B3D9588B36A254205A3 /* OSTRunnerTrackerViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54B465D35BBF1D04A64501A2 /* OSTRunnerTrackerViewController.swift */; };
 		BD36B2CD522E4F5E7D9DCD53 /* OSTCrossCheckViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95F945DAF72BE6077EFCE14 /* OSTCrossCheckViewController.swift */; };
@@ -400,6 +401,7 @@
 		9D6E64DBFAC6920FFD903AAD /* LiveTimeSubmitter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveTimeSubmitter.swift; path = "OST Tracker/Swift/AutoSync/LiveTimeSubmitter.swift"; sourceTree = "<group>"; };
 		9DA22B20B858EF2CA668A00B /* AppearanceController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AppearanceController.swift; path = "OST Tracker/Swift/DesignSystem/AppearanceController.swift"; sourceTree = "<group>"; };
 		9E2CE940B9754C16E1809394 /* LiveAPITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveAPITests.swift; path = "OST TrackerTests/Swift/LiveAPITests.swift"; sourceTree = "<group>"; };
+		9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BibNotFoundHintTests.swift; path = "OST TrackerTests/Swift/BibNotFoundHintTests.swift"; sourceTree = "<group>"; };
 		A03DBD0080108659979FB912 /* AutoSyncStatusTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = AutoSyncStatusTests.swift; path = "OST TrackerTests/Swift/AutoSyncStatusTests.swift"; sourceTree = "<group>"; };
 		A1F0000000000000000F0001 /* LiveReadsFormat.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveReadsFormat.swift; path = "OST Tracker/Swift/LiveReadsFormat.swift"; sourceTree = "<group>"; };
 		A1F0000000000000000F0004 /* LiveReadsFormatTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = LiveReadsFormatTests.swift; path = "OST TrackerTests/Swift/LiveReadsFormatTests.swift"; sourceTree = "<group>"; };
@@ -711,6 +713,7 @@
 				24B2BC82996EA39429FF4052 /* EventDetails.swift */,
 				4F0B53B26BB250C6E80D5E72 /* RosterRefresher.swift */,
 				711A664502DCDC941FEB9D97 /* RosterRefresherTests.swift */,
+				9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1286,6 +1289,7 @@
 				747661199E38686A33290500 /* ScreenHeaderTests.swift in Sources */,
 				D6A5F0D9D71C2BD53DB9DCC1 /* EventDetailsTests.swift in Sources */,
 				0A375EDD481A47E4BCD6A664 /* RosterRefresherTests.swift in Sources */,
+				B8468836FACE465F5C377429 /* BibNotFoundHintTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
