@@ -75,7 +75,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     @objc let txtBibNumber = UITextField()
     let numberPad = NumberPadView()
 
-    private let lblTitle = UILabel()
+    let lblTitle = UILabel()
+    let autoSyncSwitch = UISwitch()
     private let lblTime = UILabel()
     private let lblTimeOfTheDay = UILabel()
     private let btnMenu = UIButton(type: .system)
@@ -181,7 +182,14 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         statusStrip.text = status.stripText
     }
 
-    @objc private func onStatusChanged() { renderStatus(AutoSyncController.shared.currentStatus) }
+    @objc private func onStatusChanged() {
+        renderStatus(AutoSyncController.shared.currentStatus)
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
+    }
+
+    @objc private func onAutoSyncSwitch(_ sender: UISwitch) {
+        AutoSyncController.shared.autoSyncEnabled = sender.isOn
+    }
 
     @objc private func onStripTapped() {
         guard AutoSyncController.shared.currentStatus.isTappableForRetry else { return }
@@ -225,6 +233,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         NotificationCenter.default.addObserver(self, selector: #selector(onRosterRefreshed),
                                                name: RosterRefresher.didRefreshNotification, object: nil)
         renderStatus(AutoSyncController.shared.currentStatus)
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
         lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
 
         configureEntryButtons()
@@ -324,7 +333,23 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         syncBadgeLabel.layer.borderWidth = 2
         syncBadgeLabel.layer.borderColor = Theme.secondaryBackground.cgColor
 
-        let headerStack = UIStackView(arrangedSubviews: [lblTitle, UIView(), btnMenu])
+        // Auto Sync caption + switch between the title and the menu button. The
+        // title yields first so a long station name truncates instead of pushing
+        // the switch out.
+        let lblAutoSync = UILabel()
+        lblAutoSync.text = "Auto Sync"
+        lblAutoSync.font = Theme.Font.caption
+        lblAutoSync.textColor = Theme.label
+        lblAutoSync.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lblAutoSync.setContentHuggingPriority(.required, for: .horizontal)
+        autoSyncSwitch.accessibilityLabel = "Auto Sync"
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
+        autoSyncSwitch.addTarget(self, action: #selector(onAutoSyncSwitch(_:)), for: .valueChanged)
+        autoSyncSwitch.setContentCompressionResistancePriority(.required, for: .horizontal)
+        autoSyncSwitch.setContentHuggingPriority(.required, for: .horizontal)
+        lblTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let headerStack = UIStackView(arrangedSubviews: [lblTitle, UIView(), lblAutoSync, autoSyncSwitch, btnMenu])
         headerStack.alignment = .center
         headerStack.spacing = 10
         headerStack.translatesAutoresizingMaskIntoConstraints = false

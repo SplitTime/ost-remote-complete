@@ -43,6 +43,17 @@ final class OSTRightMenuViewController: OSTBaseViewController {
         super.viewDidLoad()
         view.backgroundColor = Theme.background
         buildUI()
+        // The drawer child stays loaded, so viewWillAppear doesn't fire on open.
+        NotificationCenter.default.addObserver(self, selector: #selector(onAutoSyncStatusChanged),
+                                               name: AutoSyncController.statusChangedNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self, name: AutoSyncController.statusChangedNotification, object: nil)
+    }
+
+    @objc private func onAutoSyncStatusChanged() {
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
     }
 
     override func viewWillAppear(_ animated: Bool) {

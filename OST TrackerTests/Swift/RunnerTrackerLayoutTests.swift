@@ -7,17 +7,20 @@ import XCTest
 final class RunnerTrackerLayoutTests: XCTestCase {
     private var savedStack: CoreDataStack!
     private var window: UIWindow?
+    private var savedAutoSync = false
 
     override func setUp() {
         super.setUp()
         // viewWillAppear reads CurrentCourse; keep it off the on-disk store.
         savedStack = CoreDataStack.shared
+        savedAutoSync = AutoSyncController.shared.autoSyncEnabled
         CoreDataStack.shared = CoreDataStack(inMemory: true)
     }
 
     override func tearDown() {
         window?.isHidden = true
         window = nil
+        AutoSyncController.shared.autoSyncEnabled = false
         CoreDataStack.shared = savedStack
         savedStack = nil
         super.tearDown()
@@ -180,5 +183,47 @@ final class RunnerTrackerLayoutTests: XCTestCase {
                             idiom: .pad)
         assertNameNotCompressed(t)
         assertKeys(t, atLeast: 44)
+    }
+
+    // MARK: - Auto Sync toggle (#21)
+
+    func test_headerSwitchReflectsController() {
+        let t = makeTracker(size: CGSize(width: 390, height: 844), insets: insets390)
+        AutoSyncController.shared.autoSyncEnabled = true
+        t.viewWillAppear(false)
+        XCTAssertTrue(t.autoSyncSwitch.isOn)
+        XCTAssertEqual(t.autoSyncSwitch.accessibilityLabel, "Auto Sync")
+    }
+
+    func test_headerSwitchWritesController() {
+        let t = makeTracker(size: CGSize(width: 390, height: 844), insets: insets390)
+        AutoSyncController.shared.autoSyncEnabled = true
+        t.autoSyncSwitch.isOn = false
+        t.autoSyncSwitch.sendActions(for: .valueChanged)
+        XCTAssertFalse(AutoSyncController.shared.autoSyncEnabled)
+    }
+
+    func test_headerSwitchFollowsExternalChange() {
+        let t = makeTracker(size: CGSize(width: 390, height: 844), insets: insets390)
+        AutoSyncController.shared.autoSyncEnabled = false
+        t.viewWillAppear(false)
+        XCTAssertFalse(t.autoSyncSwitch.isOn)
+        AutoSyncController.shared.autoSyncEnabled = true
+        XCTAssertTrue(t.autoSyncSwitch.isOn)
+        t.viewWillDisappear(false)
+    }
+
+    func test_header390_titleNotTruncatedToZero() {
+        let t = makeTracker(size: CGSize(width: 390, height: 844), insets: insets390)
+        t.lblTitle.text = "Sawatch Backcountry 100 - Hagerman Pass Aid Station"
+        t.view.layoutIfNeeded()
+        XCTAssertGreaterThan(t.lblTitle.bounds.width, 0)
+        guard let header = t.autoSyncSwitch.superview?.superview else { return XCTFail("no header") }
+        let sw = t.autoSyncSwitch.convert(t.autoSyncSwitch.bounds, to: header)
+        XCTAssertGreaterThanOrEqual(sw.minX, 0)
+        XCTAssertLessThanOrEqual(sw.maxX, header.bounds.width)
+        guard let mb = t.menuButton else { return XCTFail("no menu button") }
+        let menu = mb.convert(mb.bounds, to: header)
+        XCTAssertLessThanOrEqual(sw.maxX, menu.minX + 0.5, "switch overlaps menu button")
     }
 }
