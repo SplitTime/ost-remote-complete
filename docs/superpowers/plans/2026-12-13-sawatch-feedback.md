@@ -27,7 +27,7 @@
 - **Theme-only styling:** colors, fonts and metrics come from `Theme` (`OST Tracker/Swift/DesignSystem/`).
 - **Module** `OST_Remote`; tests use `@testable import OST_Remote`.
 - **Worktree:** all work in one worktree on branch `sawatch-feedback` (worktree `.claude/worktrees/sawatch-feedback`). Confirm `git branch --show-current` before every commit.
-- **Register new files** with `ruby scripts/add_file_to_targets.rb "<path>" <targets>`: sources → `"OST Remote" "OST Remote Dev"`, tests → `"OST TrackerTests"`. Never hand-edit `project.pbxproj`.
+- **Register new files** with `ruby scripts/add_file_to_targets.rb "<path>" <targets>`: sources → `"OST Remote 2" "OST Remote Dev"`, tests → `"OST TrackerTests"`. Never hand-edit `project.pbxproj`.
 - **Core Data model is frozen:** there is a single model version, so adding an attribute would break existing on-device stores. New persisted values go in `UserDefaults`.
 - **Test command** (sim **iPhone 17 Pro**, scheme **OST Remote Dev**):
   ```bash
