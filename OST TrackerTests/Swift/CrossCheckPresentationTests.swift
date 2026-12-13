@@ -48,4 +48,27 @@ final class CrossCheckPresentationTests: XCTestCase {
         XCTAssertEqual(CrossCheckPresentation.sheetConfig(for: recordedRow),
                        CrossCheckSheetConfig(bib: "1", name: "B", showsExpectedToggle: false, isExpected: false))
     }
+
+    func test_raceName_multiEventGroupReturnsShortName() {
+        XCTAssertEqual(CrossCheckPresentation.raceName(eventId: "1", shortNames: ["1": "50K", "2": "50M"]), "50K")
+    }
+
+    func test_raceName_singleEventGroupIsNil() {
+        XCTAssertNil(CrossCheckPresentation.raceName(eventId: "1", shortNames: ["1": "50K"]))
+    }
+
+    func test_raceName_blankOrUnknownIsNil() {
+        let names = ["1": "50K", "2": "  "]
+        XCTAssertNil(CrossCheckPresentation.raceName(eventId: "2", shortNames: names))
+        XCTAssertNil(CrossCheckPresentation.raceName(eventId: "9", shortNames: names))
+        XCTAssertNil(CrossCheckPresentation.raceName(eventId: nil, shortNames: names))
+    }
+
+    func test_build_carriesRaceName() {
+        let board = CrossCheckPresentation.build(from: [
+            EffortFacts(bib: "3", name: "A", hasEntries: false, isStopped: false,
+                        isExpected: true, time: nil, raceName: "50K"),
+        ])
+        XCTAssertEqual(board.expected.first?.raceName, "50K")
+    }
 }

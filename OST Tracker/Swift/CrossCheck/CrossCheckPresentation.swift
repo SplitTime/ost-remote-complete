@@ -18,6 +18,7 @@ struct EffortFacts {
     let isStopped: Bool
     let isExpected: Bool   // expected(withSplitName:) was nil or true
     let time: String?
+    var raceName: String? = nil   // event short name; nil unless the group has several races
 }
 
 struct CrossCheckRow: Equatable {
@@ -25,6 +26,7 @@ struct CrossCheckRow: Equatable {
     let name: String
     let status: CrossCheckStatus
     let time: String?
+    var raceName: String? = nil
 }
 
 struct CrossCheckBoard: Equatable {
@@ -55,6 +57,15 @@ enum CrossCheckPresentation {
         return facts.isExpected ? .expected : .notExpected
     }
 
+    /// The runner's race short name, shown only when the event group has more
+    /// than one race (otherwise the chip is noise). Nil for blank/unknown names.
+    static func raceName(eventId: String?, shortNames: [String: String]) -> String? {
+        guard shortNames.count > 1, let eventId = eventId,
+              let name = shortNames[eventId]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !name.isEmpty else { return nil }
+        return name
+    }
+
     /// Buckets efforts by status. Empty bibs are dropped (roster efforts always
     /// have a bib; this just guards a nil bibNumber that stringified to "").
     /// (The legacy effort-side "-1" filter was removed upstream in e0feae1 as
@@ -68,7 +79,7 @@ enum CrossCheckPresentation {
         for f in facts {
             guard !f.bib.isEmpty else { continue }
             let s = status(for: f)
-            let row = CrossCheckRow(bib: f.bib, name: f.name, status: s, time: f.time)
+            let row = CrossCheckRow(bib: f.bib, name: f.name, status: s, time: f.time, raceName: f.raceName)
             switch s {
             case .expected:     expected.append(row)
             case .recorded:     recorded.append(row)
