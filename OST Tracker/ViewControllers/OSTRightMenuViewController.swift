@@ -19,6 +19,7 @@ final class OSTRightMenuViewController: OSTBaseViewController {
 
     // Settings (formerly the Utilities screen)
     private let refreshRosterRow = MenuRow(title: "Refresh Roster")
+    private let changeEventRow   = MenuRow(title: "Change Event")
     private let changeStationRow = MenuRow(title: "Change Station")
     private let appearanceRow    = MenuRow(title: "Appearance")
     private let aboutRow         = MenuRow(title: "About")
@@ -96,11 +97,13 @@ final class OSTRightMenuViewController: OSTBaseViewController {
 
         refreshRosterRow.showsChevron = false
         refreshRosterRow.addTarget(self, action: #selector(onRefreshRoster), for: .touchUpInside)
+        changeEventRow.addTarget(self, action: #selector(onChangeEvent), for: .touchUpInside)
         changeStationRow.addTarget(self, action: #selector(onChangeStation), for: .touchUpInside)
         appearanceRow.detailText = AppearanceController.shared.mode.displayName
         appearanceRow.addTarget(self, action: #selector(onAppearance), for: .touchUpInside)
         aboutRow.addTarget(self, action: #selector(onAbout), for: .touchUpInside)
-        let settingsCard = makeCard(rows: [refreshRosterRow, changeStationRow, appearanceRow, aboutRow])
+        let settingsCard = makeCard(rows: [refreshRosterRow, changeEventRow, changeStationRow,
+                                           appearanceRow, aboutRow])
 
         let autoLabel = UILabel()
         autoLabel.text = "Auto Sync"
@@ -252,6 +255,30 @@ final class OSTRightMenuViewController: OSTBaseViewController {
                 return
             }
             OSTToast.show(message: "Roster updated.", success: true)
+        }
+    }
+
+    /// Re-opens the full event picker without logging out. Blocked while unsynced
+    /// entries exist (Auto Sync only syncs the current event group).
+    @objc private func onChangeEvent() {
+        switch ChangeEventGate.evaluate(unsynced: AutoSyncController.shared.unsyncedEntryCount) {
+        case .mustSync(let count):
+            let alert = UIAlertController(title: "Sync before changing events",
+                                          message: "\(count) entries haven't synced yet.",
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: "Sync Now", style: .default) { _ in
+                AutoSyncController.shared.syncNow()
+            })
+            alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+            present(alert, animated: true)
+        case .proceed:
+            let app = AppDelegate.getInstance()
+            app?.rightMenuVC.closeDrawer()
+            let event = OSTEventSelectionViewController(nibName: nil, bundle: nil)
+            event.changeEvent = true
+            event.tempContext = NSManagedObjectContext.mr_context(withParent: NSManagedObjectContext.mr_default())
+            event.modalPresentationStyle = .fullScreen
+            app?.rightMenuVC.centerViewController?.present(event, animated: true)
         }
     }
 

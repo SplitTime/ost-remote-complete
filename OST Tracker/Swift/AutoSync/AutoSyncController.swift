@@ -87,6 +87,10 @@ final class AutoSyncController: NSObject {
     @objc var currentStatusState: String { engine.currentStatus.state.rawValue }
     @objc var currentPendingCount: Int { engine.currentStatus.pendingCount }
 
+    /// Unsubmitted entries for the current event group, the held on-screen entry
+    /// included (Change Event is blocked while any exist).
+    @objc var unsyncedEntryCount: Int { fetchPending().count }
+
     private func broadcast(_ status: AutoSyncStatus) {
         NotificationCenter.default.post(name: Self.statusChangedNotification, object: self)
     }
