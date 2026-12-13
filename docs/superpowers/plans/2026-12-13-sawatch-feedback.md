@@ -29,10 +29,10 @@
 - **Worktree:** all work in one worktree on branch `sawatch-feedback` (worktree `.claude/worktrees/sawatch-feedback`). Confirm `git branch --show-current` before every commit.
 - **Register new files** with `ruby scripts/add_file_to_targets.rb "<path>" <targets>`: sources → `"OST Remote" "OST Remote Dev"`, tests → `"OST TrackerTests"`. Never hand-edit `project.pbxproj`.
 - **Core Data model is frozen:** there is a single model version, so adding an attribute would break existing on-device stores. New persisted values go in `UserDefaults`.
-- **Test command** (sim **iPhone 17 Pro**, scheme **OST Remote Dev**):
+- **Test command** (sim **iPhone 18 Pro**, scheme **OST Remote Dev**):
   ```bash
   xcodebuild test -project "OST Tracker.xcodeproj" -scheme "OST Remote Dev" \
-    -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
+    -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
     -only-testing:"OST TrackerTests/<TestClass>"
   ```
   Full suite: drop `-only-testing`. It must be green before each commit.
@@ -149,7 +149,7 @@ Behavior: in `updateBibInfo()`'s not-found branch, set `lblSecondaryInfo.text = 
 **Interfaces:**
 - Produces (test seams; widen access from `private` to `internal`, no behavior change): `lblPersonAdded`, `numberPad`, `runnerBadge`, `renderStatus(_:)` on the tracker; `NumberPadView.keyButtons`.
 
-- [ ] **Step 1: Reproduce.** Run the app on iPhone 17 Pro with Auto Sync on and record a bib. Capture the console's "Unable to simultaneously satisfy constraints" output and a screenshot. Note which constraint is broken.
+- [ ] **Step 1: Reproduce.** Run the app on iPhone 18 Pro with Auto Sync on and record a bib. Capture the console's "Unable to simultaneously satisfy constraints" output and a screenshot. Note which constraint is broken.
 - [ ] **Step 2: Write failing layout tests.** Helper: host the tracker in a `UIWindow` with the given frame, set `additionalSafeAreaInsets`, call `renderStatus(AutoSyncStatus(state: .pending, pendingCount: 1, lastSyncDate: nil))`, set `lblPersonAdded.text = "Camellia Klein"`, show `runnerBadge`, then `view.layoutIfNeeded()`.
   - `test_phone390x844_nameNotCompressed`: `lblPersonAdded.bounds.height >= lblPersonAdded.intrinsicContentSize.height - 0.5` (insets top 47, bottom 34).
   - `test_phone390x844_padInsideSafeArea_keysAtLeast44`: the pad's frame (converted to `view`) has `maxY <= view.safeAreaLayoutGuide.layoutFrame.maxY + 0.5`, and every `keyButtons[i].bounds.height >= 44`.
@@ -233,7 +233,7 @@ Behavior: in `updateBibInfo()`'s not-found branch, set `lblSecondaryInfo.text = 
 - Test: `OST TrackerTests/Swift/StationSwitchTests.swift`
 
 **Interfaces:**
-- Produces: `@objc func reloadForCurrentStation()` on `OSTRunnerTrackerViewController`. It sets the title from `CurrentCourse.splitName`, then runs `configureEntryButtons()`, `configurePacerToggle()` and `cleanData()`. `viewWillAppear` calls it in place of those inline lines. The event-selection changeStation branch calls `AppDelegate.getInstance()?.showTracker()` and then `(AppDelegate.getInstance()?.OSTTrackerVC as? OSTRunnerTrackerViewController)?.reloadForCurrentStation()` before dismissing. `onCancel` calls `closeDrawer()`, **not** toggle.
+- Produces: `@objc func reloadForCurrentStation()` on `OSTRunnerTrackerViewController`. It sets the title from `CurrentCourse.splitName`, then runs `configureEntryButtons()`, `configurePacerToggle()` and `cleanData()`. `viewWillAppear` calls it in place of those inline lines. The event-selection changeStation branch calls `AppDelegate.getInstance()?.showTracker()` and then `(AppDelegate.getInstance()?.rightMenuVC.centerViewController as? OSTRunnerTrackerViewController)?.reloadForCurrentStation()` (`OSTTrackerVC` is private to AppDelegate.m) before dismissing. `onCancel` calls `closeDrawer()`, **not** toggle.
 
 - [ ] **Step 1: Write failing tests** (in-memory store, `CurrentCourse` built from the fixture's `dataEntryGroups`):
   - `test_reloadForCurrentStation_updatesTitleAndButtons`: load the tracker at station A; change `CurrentCourse.splitName`/`splitAttributes` to "Raspberry 1" (In + Out); call `reloadForCurrentStation()` → the title is "Raspberry 1", and the left/right buttons show "Raspberry 1 In" / "Raspberry 1 Out" and are both visible. Expose `lblTitle`, `btnLeft` and `btnRight` as internal.
@@ -272,7 +272,7 @@ Behavior: in `updateBibInfo()`'s not-found branch, set `lblSecondaryInfo.text = 
 
 ## Finish
 
-- [ ] Full suite green on iPhone 17 Pro.
+- [ ] Full suite green on iPhone 18 Pro.
 - [ ] Whole-branch review (superpowers:requesting-code-review) against this plan and the issues.
-- [ ] Hand the user a visual-check list: Live Entry (idle, recorded, unknown bib with hint, Auto Sync on/off) on iPhone 17 Pro and iPhone SE (3rd gen); Live Reads with an RFID read; Cross Check in a multi-race group; Change Station; Change Event.
+- [ ] Hand the user a visual-check list: Live Entry (idle, recorded, unknown bib with hint, Auto Sync on/off) on iPhone 18 Pro and iPhone SE (3rd gen); Live Reads with an RFID read; Cross Check in a multi-race group; Change Station; Change Event.
 - [ ] superpowers:finishing-a-development-branch (PR body lists each `Fixes #n`).
