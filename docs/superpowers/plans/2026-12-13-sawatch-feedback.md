@@ -29,12 +29,13 @@
 - **Worktree:** all work in one worktree on branch `sawatch-feedback` (worktree `.claude/worktrees/sawatch-feedback`). Confirm `git branch --show-current` before every commit.
 - **Register new files** with `ruby scripts/add_file_to_targets.rb "<path>" <targets>`: sources → `"OST Remote" "OST Remote Dev"`, tests → `"OST TrackerTests"`. Never hand-edit `project.pbxproj`.
 - **Core Data model is frozen:** there is a single model version, so adding an attribute would break existing on-device stores. New persisted values go in `UserDefaults`.
-- **Test command** (sim **iPhone 18 Pro**, scheme **OST Remote Dev**):
+- **Test command** (sim **iPhone 17 Pro**, scheme **OST Remote Dev**):
   ```bash
   xcodebuild test -project "OST Tracker.xcodeproj" -scheme "OST Remote Dev" \
-    -destination 'platform=iOS Simulator,name=iPhone 18 Pro' \
+    -destination 'platform=iOS Simulator,name=iPhone 17 Pro,OS=26.2' IPHONEOS_DEPLOYMENT_TARGET=15.0 \
     -only-testing:"OST TrackerTests/<TestClass>"
   ```
+  `OS=26.2` and `IPHONEOS_DEPLOYMENT_TARGET=15.0` are required: Xcode 27 rejects a 12.0 target, and the iOS 27 runtime refuses to launch non-UIScene apps. This command-line override does **not** change the project file, so the iOS 12 floor still binds the code. Baseline: 200 tests, 1 skipped, 0 failures.
   Full suite: drop `-only-testing`. It must be green before each commit.
 - **Core Data tests** use `CoreDataStack.shared = CoreDataStack(inMemory: true)` in `setUp` and restore the saved stack in `tearDown` (pattern: `AutoSyncControllerTests`).
 - **Commit messages** reference the issue (`Fixes #13`) and end with the attribution trailer from the session.
@@ -149,7 +150,7 @@ Behavior: in `updateBibInfo()`'s not-found branch, set `lblSecondaryInfo.text = 
 **Interfaces:**
 - Produces (test seams; widen access from `private` to `internal`, no behavior change): `lblPersonAdded`, `numberPad`, `runnerBadge`, `renderStatus(_:)` on the tracker; `NumberPadView.keyButtons`.
 
-- [ ] **Step 1: Reproduce.** Run the app on iPhone 18 Pro with Auto Sync on and record a bib. Capture the console's "Unable to simultaneously satisfy constraints" output and a screenshot. Note which constraint is broken.
+- [ ] **Step 1: Reproduce.** Run the app on iPhone 17 Pro with Auto Sync on and record a bib. Capture the console's "Unable to simultaneously satisfy constraints" output and a screenshot. Note which constraint is broken.
 - [ ] **Step 2: Write failing layout tests.** Helper: host the tracker in a `UIWindow` with the given frame, set `additionalSafeAreaInsets`, call `renderStatus(AutoSyncStatus(state: .pending, pendingCount: 1, lastSyncDate: nil))`, set `lblPersonAdded.text = "Camellia Klein"`, show `runnerBadge`, then `view.layoutIfNeeded()`.
   - `test_phone390x844_nameNotCompressed`: `lblPersonAdded.bounds.height >= lblPersonAdded.intrinsicContentSize.height - 0.5` (insets top 47, bottom 34).
   - `test_phone390x844_padInsideSafeArea_keysAtLeast44`: the pad's frame (converted to `view`) has `maxY <= view.safeAreaLayoutGuide.layoutFrame.maxY + 0.5`, and every `keyButtons[i].bounds.height >= 44`.
@@ -272,7 +273,7 @@ Behavior: in `updateBibInfo()`'s not-found branch, set `lblSecondaryInfo.text = 
 
 ## Finish
 
-- [ ] Full suite green on iPhone 18 Pro.
+- [ ] Full suite green on iPhone 17 Pro.
 - [ ] Whole-branch review (superpowers:requesting-code-review) against this plan and the issues.
-- [ ] Hand the user a visual-check list: Live Entry (idle, recorded, unknown bib with hint, Auto Sync on/off) on iPhone 18 Pro and iPhone SE (3rd gen); Live Reads with an RFID read; Cross Check in a multi-race group; Change Station; Change Event.
+- [ ] Hand the user a visual-check list: Live Entry (idle, recorded, unknown bib with hint, Auto Sync on/off) on iPhone 17 Pro and iPhone SE (3rd gen); Live Reads with an RFID read; Cross Check in a multi-race group; Change Station; Change Event.
 - [ ] superpowers:finishing-a-development-branch (PR body lists each `Fixes #n`).
