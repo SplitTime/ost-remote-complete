@@ -241,26 +241,7 @@ final class OSTRightMenuViewController: OSTBaseViewController {
                 return
             }
 
-            let root = object as? [String: Any]
-            let attributes = (root?["data"] as? [String: Any])?["attributes"] as? [String: Any]
-            currentCourse.dataEntryGroups = attributes?["dataEntryGroups"]
-
-            let included = root?["included"] as? [[String: Any]] ?? []
-            EffortModel.mr_reconcile(fromIncluded: included, ofType: "efforts")
-            currentCourse.monitorPacers = attributes?["monitorPacers"] as? NSNumber
-
-            var eventIdsAndSplits = [String: [Any]]()
-            var eventShortNames = [String: String]()
-            for dict in included where (dict["type"] as? String) == "events" {
-                guard let eventId = dict["id"] as? String else { continue }
-                let attrs = dict["attributes"] as? [String: Any]
-                if let shortName = attrs?["shortName"] as? String { eventShortNames[eventId] = shortName }
-                var arr = eventIdsAndSplits[eventId] ?? []
-                if let psn = attrs?["parameterizedSplitNames"] { arr.append(psn) }
-                eventIdsAndSplits[eventId] = arr
-            }
-            currentCourse.eventIdsAndSplits = eventIdsAndSplits
-            currentCourse.eventShortNames = eventShortNames
+            EventDetails.apply(object as? [String: Any] ?? [:], to: currentCourse)
 
             NSManagedObjectContext.mr_saveDefaultContext()
             OSTToast.show(message: "Roster updated.", success: true)

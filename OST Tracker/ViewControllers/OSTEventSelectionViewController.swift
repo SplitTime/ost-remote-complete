@@ -310,12 +310,7 @@ class OSTEventSelectionViewController: UIViewController {
 
             guard let currentCourse = CurrentCourse.mr_createEntity() as? CurrentCourse else { return }
 
-            let root = object as? [String: Any]
-            let attributes = (root?["data"] as? [String: Any])?["attributes"] as? [String: Any]
-            currentCourse.dataEntryGroups = attributes?["dataEntryGroups"]
-
-            let included = root?["included"] as? [[String: Any]] ?? []
-            EffortModel.mr_reconcile(fromIncluded: included, ofType: "efforts")
+            EventDetails.apply(object as? [String: Any] ?? [:], to: currentCourse)
 
             currentCourse.eventId = selectedEvent.eventId
             currentCourse.splitId = splitId
@@ -323,23 +318,7 @@ class OSTEventSelectionViewController: UIViewController {
             currentCourse.eventName = selectedEvent.name
             currentCourse.multiLap = selectedEvent.multiLap
             currentCourse.splitAttributes = firstFound
-            currentCourse.monitorPacers = attributes?["monitorPacers"] as? NSNumber
             currentCourse.eventGroupId = selectedEvent.eventGroupId
-
-            var eventIdsAndSplits = [String: [Any]]()
-            var eventShortNames = [String: String]()
-            for dict in included where (dict["type"] as? String) == "events" {
-                guard let eid = dict["id"] as? String else { continue }
-                let attrs = dict["attributes"] as? [String: Any]
-                if let shortName = attrs?["shortName"] as? String {
-                    eventShortNames[eid] = shortName
-                }
-                var arr = eventIdsAndSplits[eid] ?? []
-                if let psn = attrs?["parameterizedSplitNames"] { arr.append(psn) }
-                eventIdsAndSplits[eid] = arr
-            }
-            currentCourse.eventIdsAndSplits = eventIdsAndSplits
-            currentCourse.eventShortNames = eventShortNames
 
             NSManagedObjectContext.mr_saveDefaultContext()
 
