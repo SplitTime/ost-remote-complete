@@ -429,7 +429,6 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
 
         runnerBadge.isHidden = true
         runnerBadge.isUserInteractionEnabled = true
-        runnerBadge.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(onRunnerInfo(_:))))
 
         // Constant-height result slot so recording an entry swaps detail-lines →
         // badge WITHOUT changing height: the toggle/entry buttons below never shift.
@@ -482,6 +481,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         // The Confirm button lives inside the badge (center-bottom of its detail
         // column); the host just wires the action and toggles its visibility.
         runnerBadge.confirmButton.addTarget(self, action: #selector(onConfirmEntry(_:)), for: .touchUpInside)
+        runnerBadge.editButton.addTarget(self, action: #selector(onRunnerInfo(_:)), for: .touchUpInside)
         slot.addSubview(runnerBadge)
 
         let slotHeight = slot.heightAnchor.constraint(equalToConstant: Layout.resultSlotRegular)
@@ -708,6 +708,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lastEntry = nil
         runnerBadge.isHidden = true
         runnerBadge.confirmButton.isHidden = true
+        runnerBadge.editButton.isHidden = true
         lblAdded.isHidden = true
         lblRunnerInfo.isHidden = true
         btnRefreshRoster.isHidden = true
@@ -799,6 +800,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         AutoSyncController.shared.holdEntry(entry)
         runnerBadge.isHidden = false
         runnerBadge.confirmButton.isHidden = false
+        runnerBadge.editButton.isHidden = false
         runnerBadge.update(with: runnerBadgeViewModel(racer: racer, time: lblTime.text, bibNumber: txtBibNumber.text,
                                                       dropping: btnStopped.isSelected, withPacer: btnPacer.isSelected))
         lblAdded.text = ""
@@ -839,6 +841,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
             AutoSyncController.shared.releaseHeldEntry()
             self.runnerBadge.isHidden = true
             self.runnerBadge.confirmButton.isHidden = true
+            self.runnerBadge.editButton.isHidden = true
             self.lblAdded.isHidden = true
             self.btnRefreshRoster.isHidden = true
             self.lblPersonAdded.text = "Enter Bib Number"
@@ -956,6 +959,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         if wasShowingHeldEntry { resetFlagToggles() }
         runnerBadge.isHidden = true
         runnerBadge.confirmButton.isHidden = true
+        runnerBadge.editButton.isHidden = true
         lblAdded.isHidden = true
         btnRefreshRoster.isHidden = true
         lblOutTimeBadge.isHidden = true

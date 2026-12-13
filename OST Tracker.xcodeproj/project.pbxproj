@@ -166,6 +166,7 @@
 		842F53692CB4DE7DB9B016CE /* AutoSyncScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D359F175681A099706509F21 /* AutoSyncScheduler.swift */; };
 		8519CAE237FE457CB10DBA35 /* ReviewEntryCellTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 187E0938A6604A768E54C2D5 /* ReviewEntryCellTests.swift */; };
 		87A8BA63C84B1968781A8A24 /* OSTReviewSubmitViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF749E7C51C15472D393820 /* OSTReviewSubmitViewController.swift */; };
+		8945A84272E23F0710F0EF52 /* RunnerBadgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7156AB3734229B7CD677505 /* RunnerBadgeTests.swift */; };
 		8BE0411983BC48E1D1C14C5D /* LoginControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E637BB81DCDE0328194710B /* LoginControllerTests.swift */; };
 		8C786E44B17259466456F007 /* UIViewController+OSTSpinner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FBF69BBAC4C431212BBF32D /* UIViewController+OSTSpinner.swift */; };
 		8E1C73930BB63C2E23E828D2 /* LoginController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7FC88DAF080C3B90276428C3 /* LoginController.swift */; };
@@ -457,6 +458,7 @@
 		E09A5270B4F23F3F2EFCB1A4 /* ScreenHeader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ScreenHeader.swift; path = "OST Tracker/Swift/DesignSystem/ScreenHeader.swift"; sourceTree = "<group>"; };
 		E584BEC7D7A12CC005D64BEC /* CoreDataStackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = CoreDataStackTests.swift; path = "OST TrackerTests/Swift/CoreDataStackTests.swift"; sourceTree = "<group>"; };
 		E5A710059E1088BE6106E8F2 /* BottomSheetPicker.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = BottomSheetPicker.swift; path = "OST Tracker/Swift/DesignSystem/BottomSheetPicker.swift"; sourceTree = "<group>"; };
+		E7156AB3734229B7CD677505 /* RunnerBadgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RunnerBadgeTests.swift; path = "OST TrackerTests/Swift/RunnerBadgeTests.swift"; sourceTree = "<group>"; };
 		ED84CEBD1B744A78B02C38E6 /* ReviewPresentation.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = ReviewPresentation.swift; path = "OST Tracker/Swift/Review/ReviewPresentation.swift"; sourceTree = "<group>"; };
 		EEE66B71CDC4C7B7B3AD2D24 /* HarnessSmokeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = HarnessSmokeTests.swift; path = "OST TrackerTests/Swift/HarnessSmokeTests.swift"; sourceTree = "<group>"; };
 		F3B5AE288C2ACCF63583BFB1 /* APIParsingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = APIParsingTests.swift; path = "OST TrackerTests/Swift/APIParsingTests.swift"; sourceTree = "<group>"; };
@@ -717,6 +719,7 @@
 				711A664502DCDC941FEB9D97 /* RosterRefresherTests.swift */,
 				9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */,
 				17C40BF34366CF16D707DF41 /* RunnerTrackerLayoutTests.swift */,
+				E7156AB3734229B7CD677505 /* RunnerBadgeTests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1294,6 +1297,7 @@
 				0A375EDD481A47E4BCD6A664 /* RosterRefresherTests.swift in Sources */,
 				B8468836FACE465F5C377429 /* BibNotFoundHintTests.swift in Sources */,
 				00626AE8956E9C27852A53A2 /* RunnerTrackerLayoutTests.swift in Sources */,
+				8945A84272E23F0710F0EF52 /* RunnerBadgeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
