@@ -82,8 +82,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     private let btnMenu = UIButton(type: .system)
     private let syncBadgeLabel = UILabel()
 
-    private let btnLeft = UIButton(type: .custom)
-    private let btnRight = UIButton(type: .custom)
+    let btnLeft = UIButton(type: .custom)
+    let btnRight = UIButton(type: .custom)
     private let lblInTimeBadge = UILabel()
     private let lblOutTimeBadge = UILabel()
 
@@ -234,10 +234,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
                                                name: RosterRefresher.didRefreshNotification, object: nil)
         renderStatus(AutoSyncController.shared.currentStatus)
         autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
-        lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
-
-        configureEntryButtons()
-        configurePacerToggle()
+        applyStationConfiguration()
         startClock()
     }
 
@@ -667,6 +664,24 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         btnRight.setTitle(layout.rightTitle, for: .normal)
         leftBitKey = layout.leftBitKey
         rightBitKey = layout.rightBitKey
+    }
+
+    /// Title, In/Out buttons and pacer toggle for the current station. Safe to run on
+    /// every appearance: it never touches a held entry.
+    private func applyStationConfiguration() {
+        lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
+        configureEntryButtons()
+        configurePacerToggle()
+    }
+
+    /// Called after Change Station. Live Entry may already be the drawer's center, in
+    /// which case `viewWillAppear` never re-runs, so refresh the station UI and
+    /// release any held entry, as `onConfirmEntry` does.
+    @objc func reloadForCurrentStation() {
+        applyStationConfiguration()
+        AutoSyncController.shared.releaseHeldEntry()
+        cleanData()
+        lblPersonAdded.text = "Enter Bib Number"
     }
 
     private func configurePacerToggle() {

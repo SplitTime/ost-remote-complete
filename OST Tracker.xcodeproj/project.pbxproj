@@ -177,6 +177,7 @@
 		99317695D8197AFD8F74757A /* StyledTextField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98B26FBEB7B5603BC7BB43DD /* StyledTextField.swift */; };
 		99517852C35EF5C3914336BF /* SyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EF24CABF2B5EAD65649ACBC /* SyncService.swift */; };
 		9C7CA330A1B919DC81EA2721 /* OSTAuthBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69B24303991152304B820254 /* OSTAuthBridge.swift */; };
+		9C8D3FF63BC649993FF7EDFB /* StationSwitchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 629C58BFFC106A5B78A6DC96 /* StationSwitchTests.swift */; };
 		9CF9FB3B3E1F8787224192B9 /* LoginViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16BAED92F7B8A3B859B03965 /* LoginViewController.swift */; };
 		9DABDD777FB885613F1F99DC /* fixtures in Resources */ = {isa = PBXBuildFile; fileRef = A802EAD220AFB69CF7A7E5BF /* fixtures */; };
 		A1B2C3D4E5F60718293A4B5C /* OSTLiveReadsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F6071829A3B4C5D6 /* OSTLiveReadsViewController.swift */; };
@@ -321,6 +322,7 @@
 		55A20F2AF8BFB1CD0060475E /* MagicalRecordShim.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = MagicalRecordShim.swift; path = "OST Tracker/Swift/MagicalRecordShim.swift"; sourceTree = "<group>"; };
 		5AF749E7C51C15472D393820 /* OSTReviewSubmitViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OSTReviewSubmitViewController.swift; sourceTree = "<group>"; };
 		5KB4RMEIXZ3PDUBFGCPTVIWH /* RawTime.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = RawTime.swift; path = "OST Tracker/Swift/RawTime.swift"; sourceTree = "<group>"; };
+		629C58BFFC106A5B78A6DC96 /* StationSwitchTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = StationSwitchTests.swift; path = "OST TrackerTests/Swift/StationSwitchTests.swift"; sourceTree = "<group>"; };
 		68F2986C3890234A3A81A335 /* FixtureLoader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = FixtureLoader.swift; path = "OST TrackerTests/Swift/FixtureLoader.swift"; sourceTree = "<group>"; };
 		69B24303991152304B820254 /* OSTAuthBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = OSTAuthBridge.swift; path = "OST Tracker/Swift/OSTAuthBridge.swift"; sourceTree = "<group>"; };
 		6A056B671EEF9608004E0B45 /* OSTNetworkManager+Login.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = "OSTNetworkManager+Login.h"; sourceTree = "<group>"; };
@@ -720,6 +722,7 @@
 				9E9C6498A0B846DD2E4716E6 /* BibNotFoundHintTests.swift */,
 				17C40BF34366CF16D707DF41 /* RunnerTrackerLayoutTests.swift */,
 				E7156AB3734229B7CD677505 /* RunnerBadgeTests.swift */,
+				629C58BFFC106A5B78A6DC96 /* StationSwitchTests.swift */,
 			);
 			sourceTree = "<group>";
 		};
@@ -1298,6 +1301,7 @@
 				B8468836FACE465F5C377429 /* BibNotFoundHintTests.swift in Sources */,
 				00626AE8956E9C27852A53A2 /* RunnerTrackerLayoutTests.swift in Sources */,
 				8945A84272E23F0710F0EF52 /* RunnerBadgeTests.swift in Sources */,
+				9C8D3FF63BC649993FF7EDFB /* StationSwitchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

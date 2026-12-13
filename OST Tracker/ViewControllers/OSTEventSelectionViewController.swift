@@ -259,7 +259,7 @@ class OSTEventSelectionViewController: UIViewController {
     // MARK: - Actions
 
     @objc func onCancel(_ sender: Any) {
-        AppDelegate.getInstance()?.rightMenuVC.toggleRightSideMenuCompletion(nil)
+        AppDelegate.getInstance()?.rightMenuVC.closeDrawer()
         dismiss(animated: true, completion: nil)
     }
 
@@ -290,6 +290,10 @@ class OSTEventSelectionViewController: UIViewController {
             NSManagedObjectContext.mr_saveDefaultContext()
 
             AppDelegate.getInstance()?.showTracker()
+            // showTracker is a no-op when Live Entry is already the center, so
+            // refresh it explicitly.
+            (AppDelegate.getInstance()?.rightMenuVC.centerViewController as? OSTRunnerTrackerViewController)?
+                .reloadForCurrentStation()
             dismiss(animated: true, completion: nil)
             return
         }

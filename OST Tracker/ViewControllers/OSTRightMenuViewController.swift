@@ -257,11 +257,10 @@ final class OSTRightMenuViewController: OSTBaseViewController {
 
     @objc private func onChangeStation() {
         let app = AppDelegate.getInstance()
-        app?.rightMenuVC.toggleRightSideMenuCompletion {
-            let event = OSTEventSelectionViewController(nibName: nil, bundle: nil)
-            event.changeStation = true
-            app?.rightMenuVC.centerViewController?.present(event, animated: true)
-        }
+        app?.rightMenuVC.closeDrawer()
+        let event = OSTEventSelectionViewController(nibName: nil, bundle: nil)
+        event.changeStation = true
+        app?.rightMenuVC.centerViewController?.present(event, animated: true)
     }
 
     @objc private func onAppearance() {
