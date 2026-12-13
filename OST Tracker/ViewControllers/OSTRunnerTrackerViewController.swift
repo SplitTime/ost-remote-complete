@@ -731,6 +731,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         saveContext()
 
         lblRunnerInfo.isHidden = true
+        btnRefreshRoster.isHidden = true
         lblAdded.isHidden = false
         lblPersonAdded.isHidden = false
 
@@ -798,6 +799,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
             self.runnerBadge.isHidden = true
             self.runnerBadge.confirmButton.isHidden = true
             self.lblAdded.isHidden = true
+            self.btnRefreshRoster.isHidden = true
             self.lblPersonAdded.text = "Enter Bib Number"
             self.lblRunnerInfo.text = ""
             self.lblSecondaryInfo.text = ""
