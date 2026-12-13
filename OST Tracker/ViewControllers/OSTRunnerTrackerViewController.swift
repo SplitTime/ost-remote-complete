@@ -196,6 +196,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         super.viewWillAppear(animated)
         NotificationCenter.default.addObserver(self, selector: #selector(onStatusChanged),
                                                name: AutoSyncController.statusChangedNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onRosterRefreshed),
+                                               name: RosterRefresher.didRefreshNotification, object: nil)
         renderStatus(AutoSyncController.shared.currentStatus)
         lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
 
@@ -207,6 +209,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         NotificationCenter.default.removeObserver(self, name: AutoSyncController.statusChangedNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: RosterRefresher.didRefreshNotification, object: nil)
         // Leaving the screen commits the held entry so it never stays stuck unsynced.
         AutoSyncController.shared.releaseHeldEntry()
         timer?.invalidate()
@@ -850,6 +853,20 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     override func observeValue(forKeyPath keyPath: String?, of object: Any?,
                                change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
         updateBibInfo()
+    }
+
+    /// A roster refresh may have filled in the name of the held entry (recorded for a
+    /// bib that was missing). Show it without releasing the hold.
+    @objc private func onRosterRefreshed() {
+        guard let entry = lastEntry, let name = entry.fullName, !name.isEmpty else { return }
+        lblPersonAdded.text = name
+        let effort = EffortModel.mr_findFirst(with: NSPredicate(format: "bibNumber == %@",
+                                                                NSDecimalNumber(string: entry.bibNumber ?? ""))) as? EffortModel
+        racer = effort
+        runnerBadge.update(with: runnerBadgeViewModel(racer: effort, time: entry.displayTime,
+                                                      bibNumber: entry.bibNumber,
+                                                      dropping: entry.stoppedHere == "true",
+                                                      withPacer: entry.withPacer == "true"))
     }
 
     private func updateBibInfo() {

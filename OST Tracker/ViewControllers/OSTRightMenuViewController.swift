@@ -222,11 +222,11 @@ final class OSTRightMenuViewController: OSTBaseViewController {
     // MARK: - Settings actions (ported from OSTUtilitiesViewController)
 
     @objc private func onRefreshRoster() {
-        guard let currentCourse = CurrentCourse.getCurrentCourse() else { return }
+        guard CurrentCourse.getCurrentCourse() != nil else { return }
         refreshRosterRow.showsSpinner = true
         refreshRosterRow.isEnabled = false
 
-        OSTBackend.shared.getEventsDetails(currentCourse.eventId ?? "") { [weak self] object, error in
+        RosterRefresher.shared.refresh { [weak self] error in
             guard let self = self else { return }
             self.refreshRosterRow.showsSpinner = false
             self.refreshRosterRow.isEnabled = true
@@ -240,10 +240,6 @@ final class OSTRightMenuViewController: OSTBaseViewController {
                 self.present(alert, animated: true)
                 return
             }
-
-            EventDetails.apply(object as? [String: Any] ?? [:], to: currentCourse)
-
-            NSManagedObjectContext.mr_saveDefaultContext()
             OSTToast.show(message: "Roster updated.", success: true)
         }
     }
