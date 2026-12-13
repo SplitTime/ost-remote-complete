@@ -124,7 +124,7 @@ final class OSTLiveReadsViewController: OSTBaseViewController, UITableViewDataSo
         let cell = tableView.dequeueReusableCell(withIdentifier: "read") ?? UITableViewCell(style: .subtitle, reuseIdentifier: "read")
         let r = rows[indexPath.row]
         let kind = (r.subSplitKind ?? "").uppercased()
-        let time = LiveReadsFormat.clock(enteredTime: r.enteredTime, absoluteTime: r.absoluteTime)
+        let time = LiveReadsFormat.clock(enteredTime: r.enteredTime, absoluteTime: r.absoluteTime, zone: EventTimeZone.current())
         cell.textLabel?.text = LiveReadsFormat.nameLine(bib: r.bib, name: nameByBib[r.bib])
         cell.textLabel?.textColor = Theme.label
         var flags: [String] = []

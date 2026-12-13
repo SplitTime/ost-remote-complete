@@ -4,24 +4,24 @@ import Foundation
 /// global state so the formatting rules are unit-testable.
 enum LiveReadsFormat {
 
-    /// Race-local wall clock (`HH:mm:ss`) for one read.
+    /// Event-local wall clock (`HH:mm:ss`) for one read.
     ///
-    /// `entered_time` is preferred because it already carries the operator's
-    /// race-local clock — but its format varies by source (a bare `10:42:03`
-    /// from some tools, a full `2022-07-12 23:58:28-6:00` from the app). We
-    /// normalize by pulling out the time-of-day. When `entered_time` is missing
-    /// we render the canonical UTC `absolute_time` in `zone`. `—` when neither
-    /// is usable.
+    /// `absolute_time` is preferred: it is the canonical instant, rendered in
+    /// `zone` (the event's home zone). `entered_time` is only a fallback for when
+    /// `absolute_time` is missing or unparseable. Its clock is pulled out as-is,
+    /// because RFID reads stamp `entered_time` in UTC, so it is not
+    /// event-local. Its format also varies by source (a bare `10:42:03`, or a
+    /// full `2022-07-12 23:58:28-6:00` from the app). `—` when neither is usable.
     static func clock(enteredTime: String?, absoluteTime: String?, zone: TimeZone = .current) -> String {
-        if let entered = enteredTime, let hms = firstClock(in: entered) {
-            return hms
-        }
         if let absolute = absoluteTime, let date = absoluteParser.date(from: absolute) {
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.timeZone = zone
             f.dateFormat = "HH:mm:ss"
             return f.string(from: date)
+        }
+        if let entered = enteredTime, let hms = firstClock(in: entered) {
+            return hms
         }
         return "—"
     }
