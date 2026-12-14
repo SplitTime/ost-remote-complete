@@ -36,7 +36,9 @@ final class RosterRefresherTests: XCTestCase {
     }
 
     func test_fillMissingNames_fillsUnsubmittedUnknownBib() {
+        _ = makeCourse()
         let entry = makeEntry(bib: "7", name: nil)
+        entry.combinedCourseId = "471"
         makeEffort(bib: 7, name: "Camellia Klein")
         XCTAssertEqual(EntryNameResolver.fillMissingNames(), 1)
         XCTAssertEqual(entry.fullName, "Camellia Klein")
@@ -61,6 +63,7 @@ final class RosterRefresherTests: XCTestCase {
     func test_refresh_appliesDetailsResolvesNamesAndNotifies() throws {
         _ = makeCourse()
         let entry = makeEntry(bib: "7", name: nil)
+        entry.combinedCourseId = "471"
         let root = try JSONSerialization.jsonObject(with: Fixture.data("event_details_437"))
         var requestedId: String?
         let refresher = RosterRefresher(fetch: { id, done in requestedId = id; done(root, nil) })
@@ -73,6 +76,59 @@ final class RosterRefresherTests: XCTestCase {
         XCTAssertEqual(requestedId, "471")
         XCTAssertEqual(entry.fullName, "Camellia Klein")
         XCTAssertFalse(refresher.isRefreshing)
+        // apply ran: the fixture roster is present and the zone was stored.
+        let bib7 = EffortModel.mr_findFirst(with: NSPredicate(format: "bibNumber == %@", NSDecimalNumber(value: 7))) as? EffortModel
+        XCTAssertEqual(bib7?.fullName, "Camellia Klein")
+        XCTAssertEqual(UserDefaults.standard.string(forKey: tzKey), "Mountain Time (US & Canada)")
+    }
+
+    func test_fillMissingNames_ignoresOtherEventsEntries() {
+        _ = makeCourse()
+        let other = makeEntry(bib: "7", name: nil)
+        other.combinedCourseId = "999"
+        let mine = makeEntry(bib: "7", name: nil)
+        mine.combinedCourseId = "471"
+        makeEffort(bib: 7, name: "Camellia Klein")
+        XCTAssertEqual(EntryNameResolver.fillMissingNames(), 1)
+        XCTAssertNil(other.fullName)
+        XCTAssertEqual(mine.fullName, "Camellia Klein")
+    }
+
+    func test_refresh_staleResponseAfterEventChange_isIgnored() throws {
+        _ = makeCourse()
+        let fixture = try XCTUnwrap(JSONSerialization.jsonObject(with: Fixture.data("event_details_437")) as? [String: Any])
+        var pending: ((Any?, Error?) -> Void)?
+        let refresher = RosterRefresher(fetch: { _, done in pending = done })
+        let notified = expectation(forNotification: RosterRefresher.didRefreshNotification, object: nil)
+        notified.isInverted = true
+        var completionError: Error?
+        var completed = false
+        refresher.refresh { completionError = $0; completed = true }
+        XCTAssertTrue(refresher.isRefreshing)
+
+        // Change Event happens while the request is in flight.
+        let event = try XCTUnwrap(EventModel.mr_createEntity() as? EventModel)
+        event.eventId = "437"
+        event.eventGroupId = "437"
+        event.name = "New"
+        event.multiLap = NSNumber(value: false)
+        let attrs = try XCTUnwrap((fixture["data"] as? [String: Any])?["attributes"] as? [String: Any])
+        let groups = try XCTUnwrap(attrs["dataEntryGroups"] as? [[String: Any]])
+        OSTEventSelectionViewController.replaceCurrentCourse(event: event, station: groups[1], details: fixture)
+        let effortsBefore = (EffortModel.mr_findAll(with: nil) as? [EffortModel] ?? []).count
+        XCTAssertGreaterThan(effortsBefore, 0)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: tzKey), "Mountain Time (US & Canada)")
+
+        // The old event's response arrives late.
+        let stale: [String: Any] = ["data": ["attributes": ["homeTimeZone": "Eastern Time (US & Canada)"]], "included": []]
+        pending?(stale, nil)
+
+        wait(for: [notified], timeout: 0.2)
+        XCTAssertTrue(completed)
+        XCTAssertNotNil(completionError)
+        XCTAssertFalse(refresher.isRefreshing)
+        XCTAssertEqual((EffortModel.mr_findAll(with: nil) as? [EffortModel] ?? []).count, effortsBefore)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: tzKey), "Mountain Time (US & Canada)")
     }
 
     func test_refresh_propagatesFetchError() {

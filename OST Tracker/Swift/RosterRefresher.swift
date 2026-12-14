@@ -2,12 +2,13 @@ import Foundation
 
 /// Fills in names for entries that were recorded before their bib was on the roster.
 enum EntryNameResolver {
-    /// For every unsubmitted entry with an empty name, looks the bib up in the roster
+    /// For every unsubmitted entry of the current event with an empty name, looks the bib up in the roster
     /// and fills in `fullName` (and `entryCourseId` when missing). Returns the number
     /// fixed. Does not save.
     @discardableResult
     static func fillMissingNames() -> Int {
-        let entries = EntryModel.mr_findAll(with: NSPredicate(format: "submitted == nil")) as? [EntryModel] ?? []
+        guard let eventId = CurrentCourse.getCurrentCourse()?.eventId else { return 0 }
+        let entries = EntryModel.mr_findAll(with: NSPredicate(format: "submitted == nil && combinedCourseId == %@", eventId)) as? [EntryModel] ?? []
         var fixed = 0
         for entry in entries where (entry.fullName ?? "").isEmpty {
             guard let bib = entry.bibNumber, !bib.isEmpty else { continue }
@@ -47,10 +48,19 @@ final class RosterRefresher {
             return
         }
         isRefreshing = true
-        fetch(course.eventId ?? "") { [weak self] object, error in
+        let eventId = course.eventId
+        fetch(eventId ?? "") { [weak self] object, error in
             guard let self = self else { return }
             self.isRefreshing = false
             if let error = error { completion(error); return }
+            // Change Event / logout may have replaced the course while this was in
+            // flight; applying the old payload would clobber the new roster.
+            if course.isDeleted || course.managedObjectContext == nil
+                || CurrentCourse.getCurrentCourse()?.eventId != eventId {
+                completion(NSError(domain: "RosterRefresher", code: 2,
+                                   userInfo: [NSLocalizedDescriptionKey: "The event changed during the refresh."]))
+                return
+            }
             EventDetails.apply(object as? [String: Any] ?? [:], to: course)
             EntryNameResolver.fillMissingNames()
             NSManagedObjectContext.mr_saveDefaultContext()

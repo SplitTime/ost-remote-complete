@@ -237,6 +237,10 @@ final class OSTRightMenuViewController: OSTBaseViewController {
 
     @objc private func onRefreshRoster() {
         guard CurrentCourse.getCurrentCourse() != nil else { return }
+        if RosterRefresher.shared.isRefreshing {
+            OSTToast.show(message: "Roster refresh in progress…", success: true)
+            return
+        }
         refreshRosterRow.showsSpinner = true
         refreshRosterRow.isEnabled = false
 
@@ -261,10 +265,14 @@ final class OSTRightMenuViewController: OSTBaseViewController {
     /// Re-opens the full event picker without logging out. Blocked while unsynced
     /// entries exist (Auto Sync only syncs the current event group).
     @objc private func onChangeEvent() {
+        if RosterRefresher.shared.isRefreshing {
+            OSTToast.show(message: "Roster refresh in progress…", success: true)
+            return
+        }
         switch ChangeEventGate.evaluate(unsynced: AutoSyncController.shared.unsyncedEntryCount) {
         case .mustSync(let count):
             let alert = UIAlertController(title: "Sync before changing events",
-                                          message: "\(count) entries haven't synced yet.",
+                                          message: count == 1 ? "1 entry hasn't synced yet." : "\(count) entries haven't synced yet.",
                                           preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Sync Now", style: .default) { _ in
                 AutoSyncController.shared.syncNow()
