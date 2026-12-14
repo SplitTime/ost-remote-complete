@@ -13,7 +13,8 @@ enum LiveReadsFormat {
     /// event-local. Its format also varies by source (a bare `10:42:03`, or a
     /// full `2022-07-12 23:58:28-6:00` from the app). `—` when neither is usable.
     static func clock(enteredTime: String?, absoluteTime: String?, zone: TimeZone = .current) -> String {
-        if let absolute = absoluteTime, let date = absoluteParser.date(from: absolute) {
+        if let absolute = absoluteTime,
+           let date = absoluteParser.date(from: absolute) ?? absoluteParserNoFraction.date(from: absolute) {
             let f = DateFormatter()
             f.locale = Locale(identifier: "en_US_POSIX")
             f.timeZone = zone
@@ -52,6 +53,12 @@ enum LiveReadsFormat {
         guard let r = s.range(of: "[0-9]{2}:[0-9]{2}:[0-9]{2}", options: .regularExpression) else { return nil }
         return String(s[r])
     }
+
+    private static let absoluteParserNoFraction: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
 
     private static let absoluteParser: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()

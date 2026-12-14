@@ -138,11 +138,15 @@ final class OSTRunnerBadge: UIView {
         addSubview(detailStack)
         addSubview(buttonRow)
 
+        // Priority 999 so UIStackView's hiding constraint (width 0) can win when hidden.
+        let editWidth = editButton.widthAnchor.constraint(equalTo: buttonRow.widthAnchor, multiplier: 0.3)
+        editWidth.priority = UILayoutPriority(999)
+
         NSLayoutConstraint.activate([
+            editWidth,
             buttonRow.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
             buttonRow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
             buttonRow.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
-            editButton.widthAnchor.constraint(equalTo: buttonRow.widthAnchor, multiplier: 0.3),
 
             leadingPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
             leadingPanel.topAnchor.constraint(equalTo: topAnchor),

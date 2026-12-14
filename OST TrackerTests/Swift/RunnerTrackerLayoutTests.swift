@@ -70,6 +70,7 @@ final class RunnerTrackerLayoutTests: XCTestCase {
     }
 
     private func logMeasurements(_ t: OSTRunnerTrackerViewController, label: String) {
+        guard ProcessInfo.processInfo.environment["OST_LAYOUT_DEBUG"] != nil else { return }
         let zone = (t.numberPad.superview?.superview as? UIStackView)?.arrangedSubviews.first
         let keys = t.numberPad.keyButtons.map { $0.bounds.height }
         print("LAYOUT[\(label)] safe=\(t.view.safeAreaLayoutGuide.layoutFrame.height) "

@@ -24,6 +24,13 @@ final class LiveReadsFormatTests: XCTestCase {
             "15:42:03")
     }
 
+    func test_clock_absoluteTimeWithoutFractionalSeconds() {
+        let denver = TimeZone(identifier: "America/Denver")!
+        XCTAssertEqual(
+            LiveReadsFormat.clock(enteredTime: "15:42:03", absoluteTime: "2026-06-20T15:42:03Z", zone: denver),
+            "09:42:03")
+    }
+
     func test_clock_prefersAbsoluteTimeInEventZone() {
         // absolute_time is the canonical instant; it must render in the event's zone.
         XCTAssertEqual(

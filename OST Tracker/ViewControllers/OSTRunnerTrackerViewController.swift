@@ -264,6 +264,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         let separator = Theme.separator.resolvedColor(with: traitCollection).cgColor
         btnStopped.layer.borderColor = separator
         btnPacer.layer.borderColor = separator
+        btnRefreshRoster.layer.borderColor = separator
     }
 
     /// Positions the sync badge as a corner badge poking out beyond the menu
@@ -445,7 +446,9 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         btnRefreshRoster.layer.borderWidth = 1
         btnRefreshRoster.layer.borderColor = Theme.separator.cgColor
         btnRefreshRoster.layer.cornerRadius = Theme.Metric.cornerRadius
-        btnRefreshRoster.heightAnchor.constraint(greaterThanOrEqualToConstant: 44).isActive = true
+        let refreshHeight = btnRefreshRoster.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        refreshHeight.priority = UILayoutPriority(999)  // yields to UIStackView's hiding constraint
+        refreshHeight.isActive = true
         btnRefreshRoster.isHidden = true
         btnRefreshRoster.addTarget(self, action: #selector(onRefreshRoster(_:)), for: .touchUpInside)
 
@@ -963,6 +966,10 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     /// A roster refresh may have filled in the name of the held entry (recorded for a
     /// bib that was missing). Show it without releasing the hold.
     @objc private func onRosterRefreshed() {
+        if lastEntry == nil {
+            if !(txtBibNumber.text ?? "").isEmpty { updateBibInfo() }
+            return
+        }
         guard let entry = lastEntry, let name = entry.fullName, !name.isEmpty else { return }
         lblPersonAdded.text = name
         let effort = EffortModel.mr_findFirst(with: NSPredicate(format: "bibNumber == %@",
