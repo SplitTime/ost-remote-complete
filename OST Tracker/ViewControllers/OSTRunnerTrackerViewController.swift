@@ -21,6 +21,12 @@
 import UIKit
 import CoreData
 
+/// Copy for the hint shown when a typed bib is not on the roster.
+enum BibNotFoundHint {
+    static let message = "Not on this roster. Try Refresh Roster."
+    static let actionTitle = "Refresh Roster"
+}
+
 /// The two record buttons derived from a split's data-entry sub-entries. Pure so
 /// the permutation logic (1-in / 1-out / 1-in+1-out / 2-in / 2-out) is unit-tested
 /// without the view controller.
@@ -67,27 +73,29 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     // MARK: - Programmatic views (formerly XIB outlets)
 
     @objc let txtBibNumber = UITextField()
-    private let numberPad = NumberPadView()
+    let numberPad = NumberPadView()
 
-    private let lblTitle = UILabel()
+    let lblTitle = UILabel()
+    let autoSyncSwitch = UISwitch()
     private let lblTime = UILabel()
     private let lblTimeOfTheDay = UILabel()
     private let btnMenu = UIButton(type: .system)
     private let syncBadgeLabel = UILabel()
 
-    private let btnLeft = UIButton(type: .custom)
-    private let btnRight = UIButton(type: .custom)
+    let btnLeft = UIButton(type: .custom)
+    let btnRight = UIButton(type: .custom)
     private let lblInTimeBadge = UILabel()
     private let lblOutTimeBadge = UILabel()
 
     private let btnStopped = UIButton(type: .custom)
     private let btnPacer = UIButton(type: .custom)
 
-    private let lblPersonAdded = UILabel()
+    let lblPersonAdded = UILabel()
     private let lblRunnerInfo = UILabel()
     private let lblSecondaryInfo = UILabel()
     private let lblAdded = UILabel()
-    private let runnerBadge = OSTRunnerBadge(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
+    let btnRefreshRoster = UIButton(type: .system)
+    let runnerBadge = OSTRunnerBadge(frame: CGRect(x: 0, y: 0, width: 320, height: 120))
 
     // Toggle row: a horizontal stack so the pacer toggle can be hidden cleanly.
     private let toggleRow = UIStackView()
@@ -98,6 +106,25 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     private let bodyStack = UIStackView()
 
     private var entryButtonHeight: NSLayoutConstraint?
+    // Rows the compact-height (phone) variant shrinks; see applyAdaptiveSizing.
+    private let displayStack = UIStackView()
+    private var resultSlotHeight: NSLayoutConstraint?
+    private var toggleHeights: [NSLayoutConstraint] = []
+
+    /// Live Entry heights. The regular values fit an iPad; a phone body (header +
+    /// Auto Sync strip leave ~560–700pt) can't hold the regular display zone
+    /// (~467pt) plus the number pad, so phones use the compact set.
+    private enum Layout {
+        static let resultSlotRegular: CGFloat = 120
+        static let resultSlotCompact: CGFloat = 104
+        static let toggleRegular: CGFloat = 46
+        static let toggleCompact: CGFloat = 40
+        static let bibSpacingRegular: CGFloat = 14
+        static let toggleSpacingRegular: CGFloat = 16
+        static let spacingCompact: CGFloat = 8
+        static let bibFontCompact: CGFloat = 52
+        static let compactMaxHeight: CGFloat = 900
+    }
 
     // MARK: - State
 
@@ -143,7 +170,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         }
     }
 
-    private func renderStatus(_ status: AutoSyncStatus) {
+    func renderStatus(_ status: AutoSyncStatus) {
         installStatusStripIfNeeded()
         let visible = status.state != .disabled
         statusStrip.isHidden = !visible
@@ -155,7 +182,14 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         statusStrip.text = status.stripText
     }
 
-    @objc private func onStatusChanged() { renderStatus(AutoSyncController.shared.currentStatus) }
+    @objc private func onStatusChanged() {
+        renderStatus(AutoSyncController.shared.currentStatus)
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
+    }
+
+    @objc private func onAutoSyncSwitch(_ sender: UISwitch) {
+        AutoSyncController.shared.autoSyncEnabled = sender.isOn
+    }
 
     @objc private func onStripTapped() {
         guard AutoSyncController.shared.currentStatus.isTappableForRetry else { return }
@@ -196,17 +230,18 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         super.viewWillAppear(animated)
         NotificationCenter.default.addObserver(self, selector: #selector(onStatusChanged),
                                                name: AutoSyncController.statusChangedNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(onRosterRefreshed),
+                                               name: RosterRefresher.didRefreshNotification, object: nil)
         renderStatus(AutoSyncController.shared.currentStatus)
-        lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
-
-        configureEntryButtons()
-        configurePacerToggle()
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
+        applyStationConfiguration()
         startClock()
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         NotificationCenter.default.removeObserver(self, name: AutoSyncController.statusChangedNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: RosterRefresher.didRefreshNotification, object: nil)
         // Leaving the screen commits the held entry so it never stays stuck unsynced.
         AutoSyncController.shared.releaseHeldEntry()
         timer?.invalidate()
@@ -229,6 +264,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         let separator = Theme.separator.resolvedColor(with: traitCollection).cgColor
         btnStopped.layer.borderColor = separator
         btnPacer.layer.borderColor = separator
+        btnRefreshRoster.layer.borderColor = separator
     }
 
     /// Positions the sync badge as a corner badge poking out beyond the menu
@@ -295,7 +331,23 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         syncBadgeLabel.layer.borderWidth = 2
         syncBadgeLabel.layer.borderColor = Theme.secondaryBackground.cgColor
 
-        let headerStack = UIStackView(arrangedSubviews: [lblTitle, UIView(), btnMenu])
+        // Auto Sync caption + switch between the title and the menu button. The
+        // title yields first so a long station name truncates instead of pushing
+        // the switch out.
+        let lblAutoSync = UILabel()
+        lblAutoSync.text = "Auto Sync"
+        lblAutoSync.font = Theme.Font.caption
+        lblAutoSync.textColor = Theme.label
+        lblAutoSync.setContentCompressionResistancePriority(.required, for: .horizontal)
+        lblAutoSync.setContentHuggingPriority(.required, for: .horizontal)
+        autoSyncSwitch.accessibilityLabel = "Auto Sync"
+        autoSyncSwitch.isOn = AutoSyncController.shared.autoSyncEnabled
+        autoSyncSwitch.addTarget(self, action: #selector(onAutoSyncSwitch(_:)), for: .valueChanged)
+        autoSyncSwitch.setContentCompressionResistancePriority(.required, for: .horizontal)
+        autoSyncSwitch.setContentHuggingPriority(.required, for: .horizontal)
+        lblTitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let headerStack = UIStackView(arrangedSubviews: [lblTitle, UIView(), lblAutoSync, autoSyncSwitch, btnMenu])
         headerStack.alignment = .center
         headerStack.spacing = 10
         headerStack.translatesAutoresizingMaskIntoConstraints = false
@@ -370,6 +422,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lblPersonAdded.adjustsFontSizeToFitWidth = true
         lblPersonAdded.minimumScaleFactor = 0.6
         lblPersonAdded.text = "Enter Bib Number"
+        // The runner name must never be the row the layout engine crushes (#15).
+        lblPersonAdded.setContentCompressionResistancePriority(.required, for: .vertical)
 
         lblRunnerInfo.font = Theme.Font.button
         lblRunnerInfo.textColor = Theme.secondaryLabel
@@ -385,26 +439,42 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lblAdded.textAlignment = .center
         lblAdded.isHidden = true
 
+        btnRefreshRoster.setTitle(BibNotFoundHint.actionTitle, for: .normal)
+        btnRefreshRoster.setTitleColor(Theme.tint, for: .normal)
+        btnRefreshRoster.titleLabel?.font = Theme.Font.field
+        btnRefreshRoster.backgroundColor = .clear
+        btnRefreshRoster.layer.borderWidth = 1
+        btnRefreshRoster.layer.borderColor = Theme.separator.cgColor
+        btnRefreshRoster.layer.cornerRadius = Theme.Metric.cornerRadius
+        let refreshHeight = btnRefreshRoster.heightAnchor.constraint(greaterThanOrEqualToConstant: 44)
+        refreshHeight.priority = UILayoutPriority(999)  // yields to UIStackView's hiding constraint
+        refreshHeight.isActive = true
+        btnRefreshRoster.isHidden = true
+        btnRefreshRoster.addTarget(self, action: #selector(onRefreshRoster(_:)), for: .touchUpInside)
+
         runnerBadge.isHidden = true
         runnerBadge.isUserInteractionEnabled = true
-        runnerBadge.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(onRunnerInfo(_:))))
 
         // Constant-height result slot so recording an entry swaps detail-lines →
         // badge WITHOUT changing height: the toggle/entry buttons below never shift.
         let resultSlot = makeResultSlot()
 
-        let displayStack = UIStackView(arrangedSubviews: [
-            lblTime, lblTimeOfTheDay, txtBibNumber,
-            lblPersonAdded, resultSlot,
-            makeToggleRow(), makeEntryRow(),
-        ])
+        for row in [lblTime, lblTimeOfTheDay, txtBibNumber, lblPersonAdded, resultSlot,
+                    makeToggleRow(), makeEntryRow()] {
+            displayStack.addArrangedSubview(row)
+        }
+        // Just above the number-pad keys' default 750, so on a short phone the pad
+        // keys give up height before the clock or bib field do.
+        for row in [lblTime, lblTimeOfTheDay, txtBibNumber] as [UIView] {
+            row.setContentCompressionResistancePriority(UILayoutPriority(751), for: .vertical)
+        }
         displayStack.axis = .vertical
         displayStack.alignment = .fill
         displayStack.spacing = 8
         displayStack.translatesAutoresizingMaskIntoConstraints = false
         displayStack.setCustomSpacing(2, after: lblTime)
-        displayStack.setCustomSpacing(14, after: txtBibNumber)
-        displayStack.setCustomSpacing(16, after: toggleRow) // separate flags from the In/Out actions
+        displayStack.setCustomSpacing(Layout.bibSpacingRegular, after: txtBibNumber)
+        displayStack.setCustomSpacing(Layout.toggleSpacingRegular, after: toggleRow) // separate flags from the In/Out actions
         zone.addSubview(displayStack)
 
         NSLayoutConstraint.activate([
@@ -425,7 +495,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         let slot = UIView()
         slot.translatesAutoresizingMaskIntoConstraints = false
 
-        let secondaryStack = UIStackView(arrangedSubviews: [lblRunnerInfo, lblSecondaryInfo, lblAdded])
+        let secondaryStack = UIStackView(arrangedSubviews: [lblRunnerInfo, lblSecondaryInfo, lblAdded, btnRefreshRoster])
         secondaryStack.axis = .vertical
         secondaryStack.alignment = .fill
         secondaryStack.spacing = 2
@@ -433,13 +503,16 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         slot.addSubview(secondaryStack)
 
         runnerBadge.translatesAutoresizingMaskIntoConstraints = false
-        // The Confirm button lives inside the badge (center-bottom of its detail
-        // column); the host just wires the action and toggles its visibility.
+        // Confirm and Edit live in the badge's bottom button row; the host just
+        // wires the actions and toggles their visibility.
         runnerBadge.confirmButton.addTarget(self, action: #selector(onConfirmEntry(_:)), for: .touchUpInside)
+        runnerBadge.editButton.addTarget(self, action: #selector(onRunnerInfo(_:)), for: .touchUpInside)
         slot.addSubview(runnerBadge)
 
+        let slotHeight = slot.heightAnchor.constraint(equalToConstant: Layout.resultSlotRegular)
+        resultSlotHeight = slotHeight
         NSLayoutConstraint.activate([
-            slot.heightAnchor.constraint(equalToConstant: 120),
+            slotHeight,
 
             secondaryStack.leadingAnchor.constraint(equalTo: slot.leadingAnchor),
             secondaryStack.trailingAnchor.constraint(equalTo: slot.trailingAnchor),
@@ -484,7 +557,9 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         button.contentEdgeInsets = UIEdgeInsets(top: 0, left: 12, bottom: 0, right: 18)
         button.titleEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: -8)
         refreshToggleStyle(button)
-        button.heightAnchor.constraint(equalToConstant: 46).isActive = true
+        let h = button.heightAnchor.constraint(equalToConstant: Layout.toggleRegular)
+        h.isActive = true
+        toggleHeights.append(h)
     }
 
     /// Neutral pill when off; a subtle tint wash when on — never the solid fill of
@@ -594,6 +669,24 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         rightBitKey = layout.rightBitKey
     }
 
+    /// Title, In/Out buttons and pacer toggle for the current station. Safe to run on
+    /// every appearance: it never touches a held entry.
+    private func applyStationConfiguration() {
+        lblTitle.text = CurrentCourse.getCurrentCourse()?.splitName
+        configureEntryButtons()
+        configurePacerToggle()
+    }
+
+    /// Called after Change Station. Live Entry may already be the drawer's center, in
+    /// which case `viewWillAppear` never re-runs, so refresh the station UI and
+    /// release any held entry, as `onConfirmEntry` does.
+    @objc func reloadForCurrentStation() {
+        applyStationConfiguration()
+        AutoSyncController.shared.releaseHeldEntry()
+        cleanData()
+        lblPersonAdded.text = "Enter Bib Number"
+    }
+
     private func configurePacerToggle() {
         let monitors = CurrentCourse.getCurrentCourse()?.monitorPacers?.boolValue == true
         btnPacer.isHidden = !monitors
@@ -602,15 +695,27 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
     // MARK: - Adaptivity
 
     /// Scale clock/bib/runner-name fonts and the entry-button height up on iPad, and
-    /// flip the display-zone↔number-pad arrangement side-by-side in landscape. No
-    /// frame-math — only font sizes and the body stack axis change.
+    /// flip the display-zone↔number-pad arrangement side-by-side in landscape. On a
+    /// phone (height < 900) the display zone uses compact heights so it fits above
+    /// the number pad with the Auto Sync strip showing (#15). No frame-math — only
+    /// fonts, constraint constants, spacings and the body stack axis change.
     private func applyAdaptiveSizing() {
         let isPad = traitCollection.userInterfaceIdiom == .pad
+        let compact = !isPad && view.bounds.height < Layout.compactMaxHeight
 
         lblTime.font = isPad ? Theme.Font.resized(Theme.Font.clock, to: 52) : Theme.Font.clock
-        txtBibNumber.font = isPad ? Theme.Font.resized(Theme.Font.bib, to: 96) : Theme.Font.bib
+        txtBibNumber.font = isPad ? Theme.Font.resized(Theme.Font.bib, to: 96)
+            : compact ? Theme.Font.resized(Theme.Font.bib, to: Layout.bibFontCompact) : Theme.Font.bib
         lblPersonAdded.font = isPad ? Theme.Font.resized(Theme.Font.runnerName, to: 34) : Theme.Font.runnerName
-        entryButtonHeight?.constant = isPad ? 110 : Theme.Metric.buttonHeight + 16
+        entryButtonHeight?.constant = isPad ? 110
+            : compact ? Theme.Metric.buttonHeight : Theme.Metric.buttonHeight + 16
+        resultSlotHeight?.constant = compact ? Layout.resultSlotCompact : Layout.resultSlotRegular
+        toggleHeights.forEach { $0.constant = compact ? Layout.toggleCompact : Layout.toggleRegular }
+        lblTimeOfTheDay.isHidden = compact
+        displayStack.setCustomSpacing(compact ? Layout.spacingCompact : Layout.bibSpacingRegular,
+                                      after: txtBibNumber)
+        displayStack.setCustomSpacing(compact ? Layout.spacingCompact : Layout.toggleSpacingRegular,
+                                      after: toggleRow)
 
         let landscape = view.bounds.width > view.bounds.height
         let desiredAxis: NSLayoutConstraint.Axis = landscape ? .horizontal : .vertical
@@ -646,8 +751,10 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         lastEntry = nil
         runnerBadge.isHidden = true
         runnerBadge.confirmButton.isHidden = true
+        runnerBadge.editButton.isHidden = true
         lblAdded.isHidden = true
         lblRunnerInfo.isHidden = true
+        btnRefreshRoster.isHidden = true
         resetFlagToggles()
         txtBibNumber.text = nil
         lblInTimeBadge.isHidden = true
@@ -709,6 +816,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         saveContext()
 
         lblRunnerInfo.isHidden = true
+        btnRefreshRoster.isHidden = true
         lblAdded.isHidden = false
         lblPersonAdded.isHidden = false
 
@@ -735,6 +843,7 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         AutoSyncController.shared.holdEntry(entry)
         runnerBadge.isHidden = false
         runnerBadge.confirmButton.isHidden = false
+        runnerBadge.editButton.isHidden = false
         runnerBadge.update(with: runnerBadgeViewModel(racer: racer, time: lblTime.text, bibNumber: txtBibNumber.text,
                                                       dropping: btnStopped.isSelected, withPacer: btnPacer.isSelected))
         lblAdded.text = ""
@@ -775,7 +884,9 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
             AutoSyncController.shared.releaseHeldEntry()
             self.runnerBadge.isHidden = true
             self.runnerBadge.confirmButton.isHidden = true
+            self.runnerBadge.editButton.isHidden = true
             self.lblAdded.isHidden = true
+            self.btnRefreshRoster.isHidden = true
             self.lblPersonAdded.text = "Enter Bib Number"
             self.lblRunnerInfo.text = ""
             self.lblSecondaryInfo.text = ""
@@ -852,6 +963,38 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         updateBibInfo()
     }
 
+    /// A roster refresh may have filled in the name of the held entry (recorded for a
+    /// bib that was missing). Show it without releasing the hold.
+    @objc private func onRosterRefreshed() {
+        if lastEntry == nil {
+            if !(txtBibNumber.text ?? "").isEmpty { updateBibInfo() }
+            return
+        }
+        guard let entry = lastEntry, let name = entry.fullName, !name.isEmpty else { return }
+        lblPersonAdded.text = name
+        let effort = EffortModel.mr_findFirst(with: NSPredicate(format: "bibNumber == %@",
+                                                                NSDecimalNumber(string: entry.bibNumber ?? ""))) as? EffortModel
+        racer = effort
+        runnerBadge.update(with: runnerBadgeViewModel(racer: effort, time: entry.displayTime,
+                                                      bibNumber: entry.bibNumber,
+                                                      dropping: entry.stoppedHere == "true",
+                                                      withPacer: entry.withPacer == "true"))
+    }
+
+    @objc private func onRefreshRoster(_ sender: UIButton) {
+        let bib = txtBibNumber.text
+        btnRefreshRoster.isEnabled = false
+        RosterRefresher.shared.refresh { [weak self] error in
+            guard let self = self else { return }
+            self.btnRefreshRoster.isEnabled = true
+            if let error = error {
+                OSTToast.show(message: error.localizedDescription, success: false)
+            } else if self.txtBibNumber.text == bib {
+                self.updateBibInfo()
+            }
+        }
+    }
+
     private func updateBibInfo() {
         lblRunnerInfo.isHidden = false
         // Typing a new bib means the user has moved past the recorded entry: release
@@ -863,7 +1006,9 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
         if wasShowingHeldEntry { resetFlagToggles() }
         runnerBadge.isHidden = true
         runnerBadge.confirmButton.isHidden = true
+        runnerBadge.editButton.isHidden = true
         lblAdded.isHidden = true
+        btnRefreshRoster.isHidden = true
         lblOutTimeBadge.isHidden = true
         lblInTimeBadge.isHidden = true
         racer = nil
@@ -886,7 +1031,8 @@ class OSTRunnerTrackerViewController: OSTBaseViewController, UITextFieldDelegate
             lblRunnerInfo.textColor = Theme.destructive
             txtBibNumber.textColor = Theme.destructive
             lblPersonAdded.text = ""
-            lblSecondaryInfo.text = ""
+            lblSecondaryInfo.text = BibNotFoundHint.message
+            btnRefreshRoster.isHidden = false
             return
         }
 

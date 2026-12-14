@@ -6,20 +6,35 @@
 //  Uses SelectableOptionList and BottomSheetPicker from the design system; no XIB,
 //  no @IBOutlet/@IBAction, no full-screen background image.
 //
-//  Two modes:
+//  Three modes:
 //   - initial event + aid-station selection (login flow, via the class method
 //     `loadEventDataAndPresent(from:completion:)`)
 //   - `changeStation` mode (Utilities → Change Station): aid station only.
+//   - `changeEvent` mode (Settings → Change Event): full event + station picker
+//     that replaces the current course without logging out.
 //
 
 import UIKit
 import CoreData
+
+/// Change Event is blocked while unsynced entries exist: Auto Sync only syncs the
+/// current event group, so switching would strand them.
+enum ChangeEventGate: Equatable {
+    case proceed
+    case mustSync(count: Int)
+
+    static func evaluate(unsynced: Int) -> ChangeEventGate {
+        unsynced > 0 ? .mustSync(count: unsynced) : .proceed
+    }
+}
 
 @objc(OSTEventSelectionViewController)
 class OSTEventSelectionViewController: UIViewController {
 
     // MARK: - Public / interop (set from Obj-C re-auth login + Swift Utilities)
     @objc var changeStation = false
+    /// Mid-session event switch: keeps the session, shows Cancel, and never logs out.
+    @objc var changeEvent = false
     @objc var tempContext: NSManagedObjectContext?
     @objc var events: NSMutableArray?
     @objc var eventStrings: NSMutableArray?
@@ -98,7 +113,7 @@ class OSTEventSelectionViewController: UIViewController {
 
         eventList.onSelect = { [weak self] _ in self?.onEventSelected() }
 
-        let footer = changeStation ? cancelButton : logoutButton
+        let footer = (changeStation || changeEvent) ? cancelButton : logoutButton
         let loadingRow = UIStackView(arrangedSubviews: [loadingSpinner, loadingLabel])
         loadingRow.axis = .vertical; loadingRow.spacing = 10; loadingRow.alignment = .center
 
@@ -171,14 +186,19 @@ class OSTEventSelectionViewController: UIViewController {
             if error != nil {
                 let alert = UIAlertController(title: "Error", message: "Couldn't get the events", preferredStyle: .alert)
                 alert.addAction(UIAlertAction(title: "Try Again", style: .default) { _ in self.loadEvents() })
-                alert.addAction(UIAlertAction(title: "Back to Login", style: .cancel) { _ in self.dismissToLogin() })
+                alert.addAction(UIAlertAction(title: self.changeEvent ? "Cancel" : "Back to Login",
+                                              style: .cancel) { _ in self.dismissToLogin() })
                 self.present(alert, animated: true)
                 return
             }
 
             let data = (object as? [String: Any])?["data"] as? [Any]
             if (data?.count ?? 0) == 0 {
-                AppDelegate.getInstance()?.getNetworkManager()?.addToken(toHeader: nil)
+                // Clearing the token ends the session; a mid-session Change Event
+                // just dismisses back to the tracker instead.
+                if !self.changeEvent {
+                    AppDelegate.getInstance()?.getNetworkManager()?.addToken(toHeader: nil)
+                }
                 let alert = UIAlertController(title: "No Events Available",
                     message: "You are not authorized for any live events. Make sure your event is enabled for live entry and that you are authorized as a steward.",
                     preferredStyle: .alert)
@@ -259,7 +279,7 @@ class OSTEventSelectionViewController: UIViewController {
     // MARK: - Actions
 
     @objc func onCancel(_ sender: Any) {
-        AppDelegate.getInstance()?.rightMenuVC.toggleRightSideMenuCompletion(nil)
+        AppDelegate.getInstance()?.rightMenuVC.closeDrawer()
         dismiss(animated: true, completion: nil)
     }
 
@@ -278,18 +298,18 @@ class OSTEventSelectionViewController: UIViewController {
             return
         }
 
-        let splitIdValue = (firstFound["entries"] as? [[String: Any]])?.first?["splitId"]
-        let splitId = (splitIdValue as? NSNumber)?.stringValue ?? splitIdValue as? String
-        let title = firstFound["title"] as? String
-
         if changeStation {
             let currentCourse = CurrentCourse.getCurrentCourse()
-            currentCourse?.splitId = splitId
-            currentCourse?.splitName = title
+            currentCourse?.splitId = Self.splitId(of: firstFound)
+            currentCourse?.splitName = firstFound["title"] as? String
             currentCourse?.splitAttributes = firstFound
             NSManagedObjectContext.mr_saveDefaultContext()
 
             AppDelegate.getInstance()?.showTracker()
+            // showTracker is a no-op when Live Entry is already the center, so
+            // refresh it explicitly.
+            (AppDelegate.getInstance()?.rightMenuVC.centerViewController as? OSTRunnerTrackerViewController)?
+                .reloadForCurrentStation()
             dismiss(animated: true, completion: nil)
             return
         }
@@ -308,43 +328,49 @@ class OSTEventSelectionViewController: UIViewController {
             }
             self.progressBar.progress = 1
 
-            guard let currentCourse = CurrentCourse.mr_createEntity() as? CurrentCourse else { return }
+            Self.replaceCurrentCourse(event: selectedEvent, station: firstFound,
+                                      details: object as? [String: Any] ?? [:])
 
-            let root = object as? [String: Any]
-            let attributes = (root?["data"] as? [String: Any])?["attributes"] as? [String: Any]
-            currentCourse.dataEntryGroups = attributes?["dataEntryGroups"]
-
-            let included = root?["included"] as? [[String: Any]] ?? []
-            EffortModel.mr_reconcile(fromIncluded: included, ofType: "efforts")
-
-            currentCourse.eventId = selectedEvent.eventId
-            currentCourse.splitId = splitId
-            currentCourse.splitName = title
-            currentCourse.eventName = selectedEvent.name
-            currentCourse.multiLap = selectedEvent.multiLap
-            currentCourse.splitAttributes = firstFound
-            currentCourse.monitorPacers = attributes?["monitorPacers"] as? NSNumber
-            currentCourse.eventGroupId = selectedEvent.eventGroupId
-
-            var eventIdsAndSplits = [String: [Any]]()
-            var eventShortNames = [String: String]()
-            for dict in included where (dict["type"] as? String) == "events" {
-                guard let eid = dict["id"] as? String else { continue }
-                let attrs = dict["attributes"] as? [String: Any]
-                if let shortName = attrs?["shortName"] as? String {
-                    eventShortNames[eid] = shortName
-                }
-                var arr = eventIdsAndSplits[eid] ?? []
-                if let psn = attrs?["parameterizedSplitNames"] { arr.append(psn) }
-                eventIdsAndSplits[eid] = arr
+            if self.changeEvent {
+                AppDelegate.getInstance()?.showTracker()
+                // showTracker is a no-op when Live Entry is already the center, so
+                // refresh it explicitly.
+                (AppDelegate.getInstance()?.rightMenuVC.centerViewController as? OSTRunnerTrackerViewController)?
+                    .reloadForCurrentStation()
+                self.dismiss(animated: true, completion: nil)
+                return
             }
-            currentCourse.eventIdsAndSplits = eventIdsAndSplits
-            currentCourse.eventShortNames = eventShortNames
-
-            NSManagedObjectContext.mr_saveDefaultContext()
 
             AppDelegate.getInstance()?.loadLeftMenu()
         }
+    }
+
+    /// Replaces the persisted course with one for `event` at `station`: truncates
+    /// `CurrentCourse` and `CourseSplits` (so `getCurrentCourse()` is unambiguous),
+    /// sets the identity fields, applies the event details (which also reconciles
+    /// the effort roster to the new group) and saves. Entries are left untouched.
+    static func replaceCurrentCourse(event: EventModel, station: [String: Any], details: [String: Any]) {
+        CurrentCourse.mrTruncateAll()
+        CourseSplits.mrTruncateAll()
+        guard let course = CurrentCourse.mr_createEntity() as? CurrentCourse else { return }
+
+        course.eventId = event.eventId
+        course.splitId = splitId(of: station)
+        course.splitName = station["title"] as? String
+        course.eventName = event.name
+        course.multiLap = event.multiLap
+        course.splitAttributes = station
+        course.eventGroupId = event.eventGroupId
+
+        EventDetails.apply(details, to: course)
+
+        NSManagedObjectContext.mr_saveDefaultContext()
+    }
+
+    /// The station's first entry's `splitId`, which the API sends as a number or a string.
+    private static func splitId(of station: [String: Any]) -> String? {
+        let value = (station["entries"] as? [[String: Any]])?.first?["splitId"]
+        return (value as? NSNumber)?.stringValue ?? value as? String
     }
 }
 

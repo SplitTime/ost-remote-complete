@@ -2,11 +2,11 @@ import UIKit
 
 /// Confirmation badge shown after a time is recorded: the bib number, the recorded
 /// clock time (same `displayTime` the review/sync screen shows), the runner's
-/// gender/age and any flag chips (Dropping / Pacer), plus a Confirm button and a
-/// top-corner pencil cue (the whole badge is tappable to edit the entry). Rebuilt
+/// gender/age and any flag chips (Dropping / Pacer), plus a bottom row with a
+/// secondary Edit button and a full-width Confirm button. Rebuilt
 /// in the design system — replaces the old Obj-C/XIB green clipboard badge. Keeps the
 /// `@objc` API the runner tracker calls: `OSTRunnerBadge(frame:)`, `update(with:)`,
-/// `adjustFontSizes()`. The host wires `confirmButton` and toggles its visibility.
+/// `adjustFontSizes()`. The host wires `confirmButton` / `editButton` and toggles their visibility.
 @objc(OSTRunnerBadge)
 final class OSTRunnerBadge: UIView {
 
@@ -15,19 +15,21 @@ final class OSTRunnerBadge: UIView {
     private let bibLabel = UILabel()
     private let timeLabel = UILabel()
     private let captionLabel = UILabel()
-    /// Affordance hint: the whole badge is tappable to edit the just-recorded entry
-    /// (the host wires the gesture). This pencil glyph in the top-trailing corner is
-    /// the only visual cue for that, so don't drop it. Glyph-in-label matches the
-    /// badge's `✓` and the menu's `☰` convention (no SF Symbols on the iOS 12 floor).
-    private let pencilLabel = UILabel()
     private let droppingChip = OSTRunnerBadge.makeChip("DROPPING", color: Theme.destructive)
     private let pacerChip = OSTRunnerBadge.makeChip("PACER", color: Theme.tint)
     private let chipRow = UIStackView()
 
+    private let buttonRow = UIStackView()
+
     /// Commit action for the just-recorded entry. The host wires the target and
-    /// toggles `isHidden`; it lives inside the badge (center-bottom of the detail
-    /// column) so it never overlaps the time the way a corner overlay did.
-    let confirmButton = UIButton(type: .system)
+    /// toggles `isHidden`. Fills the bottom row beside Edit.
+    let confirmButton = PrimaryButton(title: "Confirm", role: .success)
+
+    /// Reopens the just-recorded entry for editing. Bordered secondary style so it
+    /// reads as distinct from Confirm. The host wires the target and toggles `isHidden`.
+    let editButton = UIButton(type: .system)
+
+    private static let buttonHeight: CGFloat = 44
 
     override init(frame: CGRect) { super.init(frame: frame); build() }
     required init?(coder: NSCoder) { super.init(coder: coder); build() }
@@ -58,12 +60,12 @@ final class OSTRunnerBadge: UIView {
         leadingPanel.translatesAutoresizingMaskIntoConstraints = false
 
         checkLabel.text = "✓"
-        checkLabel.font = .systemFont(ofSize: 28, weight: .bold)
+        checkLabel.font = .systemFont(ofSize: 22, weight: .bold)
         checkLabel.textColor = .white
         checkLabel.setContentHuggingPriority(.required, for: .horizontal)
         checkLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-        bibLabel.font = .systemFont(ofSize: 38, weight: .bold)
+        bibLabel.font = .systemFont(ofSize: 30, weight: .bold)
         bibLabel.textColor = .white
         bibLabel.adjustsFontSizeToFitWidth = true
         bibLabel.minimumScaleFactor = 0.4
@@ -71,7 +73,7 @@ final class OSTRunnerBadge: UIView {
         // Bib row + flag chips beneath it, all in the roomy green panel (keeps the
         // detail column on the right uncramped).
         let bibRow = UIStackView(arrangedSubviews: [checkLabel, bibLabel])
-        bibRow.spacing = 10
+        bibRow.spacing = 8
         bibRow.alignment = .center
 
         droppingChip.isHidden = true
@@ -86,13 +88,12 @@ final class OSTRunnerBadge: UIView {
         let leadingStack = UIStackView(arrangedSubviews: [bibRow, chipRow])
         leadingStack.axis = .vertical
         leadingStack.alignment = .center
-        leadingStack.spacing = 8
+        leadingStack.spacing = 2
         leadingStack.translatesAutoresizingMaskIntoConstraints = false
         leadingPanel.addSubview(leadingStack)
 
-        // Detail column: time, caption, then the Confirm button — stacked and
-        // centered so nothing overlaps.
-        timeLabel.font = .monospacedDigitSystemFont(ofSize: 34, weight: .bold)
+        // Detail column: time and caption, stacked and centered above the button row.
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 28, weight: .bold)
         timeLabel.textColor = Theme.label
         timeLabel.adjustsFontSizeToFitWidth = true
         timeLabel.minimumScaleFactor = 0.4
@@ -103,38 +104,53 @@ final class OSTRunnerBadge: UIView {
         captionLabel.textAlignment = .center
         captionLabel.isHidden = true
 
-        confirmButton.setTitle("Confirm", for: .normal)
-        confirmButton.titleLabel?.font = .systemFont(ofSize: 14, weight: .semibold)
-        confirmButton.setTitleColor(.white, for: .normal)
-        confirmButton.backgroundColor = Theme.tint
-        confirmButton.layer.cornerRadius = 15
-        confirmButton.contentEdgeInsets = UIEdgeInsets(top: 5, left: 20, bottom: 5, right: 20)
+        // The PrimaryButton default is 52pt; the badge's compact slot is 104pt, so use 44.
+        for c in confirmButton.constraints where c.firstAttribute == .height {
+            c.constant = OSTRunnerBadge.buttonHeight
+        }
         confirmButton.isHidden = true
 
-        let detailStack = UIStackView(arrangedSubviews: [timeLabel, captionLabel, confirmButton])
+        editButton.setTitle("Edit", for: .normal)
+        editButton.setTitleColor(Theme.tint, for: .normal)
+        editButton.titleLabel?.font = Theme.Font.button
+        editButton.backgroundColor = .clear
+        editButton.layer.cornerRadius = Theme.Metric.cornerRadius
+        editButton.layer.borderWidth = 1
+        editButton.accessibilityLabel = "Edit recorded time"
+        editButton.isHidden = true
+        editButton.heightAnchor.constraint(equalToConstant: OSTRunnerBadge.buttonHeight).isActive = true
+        refreshBorder()
+
+        buttonRow.axis = .horizontal
+        buttonRow.spacing = 8
+        buttonRow.alignment = .fill
+        buttonRow.translatesAutoresizingMaskIntoConstraints = false
+        buttonRow.addArrangedSubview(editButton)
+        buttonRow.addArrangedSubview(confirmButton)
+
+        let detailStack = UIStackView(arrangedSubviews: [timeLabel, captionLabel])
         detailStack.axis = .vertical
         detailStack.alignment = .center
-        detailStack.spacing = 6
+        detailStack.spacing = 2
         detailStack.translatesAutoresizingMaskIntoConstraints = false
-
-        // Tap-to-edit cue, pinned to the badge's top-leading corner over the solid
-        // green panel. Decorative only — the badge-wide tap gesture does the work.
-        pencilLabel.text = "\u{270E}"                       // ✎
-        pencilLabel.font = .systemFont(ofSize: 18)
-        pencilLabel.textColor = Theme.label
-        pencilLabel.translatesAutoresizingMaskIntoConstraints = false
 
         addSubview(leadingPanel)
         addSubview(detailStack)
-        addSubview(pencilLabel)
+        addSubview(buttonRow)
+
+        // Priority 999 so UIStackView's hiding constraint (width 0) can win when hidden.
+        let editWidth = editButton.widthAnchor.constraint(equalTo: buttonRow.widthAnchor, multiplier: 0.3)
+        editWidth.priority = UILayoutPriority(999)
 
         NSLayoutConstraint.activate([
-            pencilLabel.topAnchor.constraint(equalTo: topAnchor, constant: 8),
-            pencilLabel.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+            editWidth,
+            buttonRow.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+            buttonRow.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+            buttonRow.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -6),
 
             leadingPanel.leadingAnchor.constraint(equalTo: leadingAnchor),
             leadingPanel.topAnchor.constraint(equalTo: topAnchor),
-            leadingPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            leadingPanel.bottomAnchor.constraint(equalTo: buttonRow.topAnchor, constant: -4),
             leadingPanel.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.46),
 
             leadingStack.centerXAnchor.constraint(equalTo: leadingPanel.centerXAnchor),
@@ -144,10 +160,24 @@ final class OSTRunnerBadge: UIView {
 
             detailStack.leadingAnchor.constraint(equalTo: leadingPanel.trailingAnchor, constant: 10),
             detailStack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
-            detailStack.centerYAnchor.constraint(equalTo: centerYAnchor),
-            detailStack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 6),
-            detailStack.bottomAnchor.constraint(lessThanOrEqualTo: bottomAnchor, constant: -6),
+            detailStack.centerYAnchor.constraint(equalTo: leadingPanel.centerYAnchor),
+            detailStack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor),
+            detailStack.bottomAnchor.constraint(lessThanOrEqualTo: leadingPanel.bottomAnchor),
         ])
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        refreshBorder()
+    }
+
+    /// `layer.borderColor` is a CGColor and doesn't follow light/dark by itself.
+    private func refreshBorder() {
+        if #available(iOS 13.0, *) {
+            editButton.layer.borderColor = Theme.separator.resolvedColor(with: traitCollection).cgColor
+        } else {
+            editButton.layer.borderColor = Theme.separator.cgColor
+        }
     }
 
     /// A small rounded flag chip (e.g. "DROPPING", "PACER").

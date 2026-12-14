@@ -220,7 +220,10 @@ class OSTCrossCheckViewController: OSTBaseViewController, UITableViewDataSource,
                            hasEntries: hasEntries,
                            isStopped: isStopped,
                            isExpected: isExpected,
-                           time: nil)
+                           time: nil,
+                           raceName: CrossCheckPresentation.raceName(
+                               eventId: effort.eventId?.stringValue,
+                               shortNames: CurrentCourse.getCurrentCourse()?.eventShortNames as? [String: String] ?? [:]))
     }
 
     private func refreshSubtitle() {
